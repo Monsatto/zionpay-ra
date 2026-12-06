@@ -182,8 +182,9 @@
               <i data-lucide="layers" class="w-4 h-4"></i>
               <span>Importar Lote</span>
             </button>
-            <button onclick="exportBackupJSON()" title="Backup Rápido (Exportar JSON)" class="p-2 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 transition-colors">
-              <i data-lucide="hard-drive-download" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+            <button onclick="openBackupModal()" title="Exportar ou Colar Backup Completo de Todos os Projetos" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-[#FFBE00] hover:text-black border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors">
+              <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Backup / Colar</span>
             </button>
             <button onclick="openExpenseModal()" class="hidden sm:inline-flex lg:hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black font-semibold text-xs">
               <i data-lucide="camera" class="w-4 h-4"></i>
@@ -428,6 +429,10 @@
             <button type="button" id="btn-toggle-ocr-raw" onclick="toggleOcrRawText()" class="hidden text-[11px] text-sky-400 hover:underline">Ver texto detectado</button>
           </div>
           <div id="ocr-raw-text-box" class="hidden px-3 py-2 bg-black/80 text-[10px] font-mono text-slate-300 max-h-28 overflow-y-auto border-t border-slate-800 whitespace-pre-wrap"></div>
+          <div id="ocr-gemini-hint" class="hidden px-3 py-2 bg-amber-500/10 border-t border-amber-500/30 text-[11px] text-amber-300 flex items-center justify-between gap-2">
+            <span>Lido com <b>OCR Local</b>. Para precisão máxima (igual ao Canvas), ative sua chave gratuita da IA Gemini.</span>
+            <button type="button" onclick="closeModal('expense-modal'); setActiveTabFromUI('settings')" class="px-2.5 py-1 rounded-lg bg-[#FFBE00] text-black font-bold text-[10px] shrink-0">Ativar IA</button>
+          </div>
         </div>
 
         <!-- Right Column: Form -->
@@ -539,82 +544,155 @@
             </select>
           </div>
 
-          <!-- Observation / Justification -->
+          <!-- Observations / Justification -->
           <div>
             <label id="exp-notes-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Observação / Justificativa</label>
-            <textarea id="exp-notes" rows="2" placeholder="Ex: Resumo dos itens ou justificativa caso tenha ultrapassado o teto..." class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none"></textarea>
+            <textarea id="exp-notes" rows="3" placeholder="Ex: Não consegui almoçar no cliente e fiz refeição única no retorno..." class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none"></textarea>
           </div>
 
-          <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onclick="closeModal('expense-modal')" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-            <button type="button" onclick="submitExpenseAndNext()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white">Salvar e Próxima Nota</button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#FFBE00] hover:bg-[#E5A800] text-black shadow-lg shadow-[#FFBE00]/20">Salvar Lançamento</button>
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onclick="closeModal('expense-modal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Cancelar</button>
+            <button type="button" onclick="submitExpenseAndNext()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-[#1E2128] hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">Salvar e Próxima Nota</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#FFBE00] hover:bg-[#E5A800] text-black shadow-lg shadow-[#FFBE00]/20">Salvar Lançamento</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Batch Multi-Upload (Importar Várias Notas) -->
+  <!-- Modal: Batch Multi-Receipt Import -->
   <div id="batch-modal" class="no-print hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
-            <i data-lucide="layers" class="w-5 h-5 text-[#FFBE00]"></i> Importar Várias Notas de Uma Vez
+            <i data-lucide="layers" class="w-5 h-5 text-[#FFBE00]"></i> Importar Várias Notas de uma Vez
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Selecione 5, 10 ou mais fotos/prints — a IA + OCR lê automaticamente e você só revisa e salva tudo!</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Selecione múltiplas fotos ou prints do iFood — o sistema lê todas automaticamente em fila.</p>
         </div>
         <button onclick="closeModal('batch-modal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="p-5 overflow-y-auto flex-1 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-[#1E2128] p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
-          <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black text-xs font-bold">
-            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-            <span>Selecionar Várias Fotos / Prints</span>
-            <input type="file" id="batch-files-input" accept="image/*" multiple class="hidden" onchange="handleBatchFilesUpload(event)" />
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-dashed border-slate-300 dark:border-slate-700">
+          <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black text-xs font-bold shadow-md shadow-[#FFBE00]/20">
+            <i data-lucide="images" class="w-4 h-4"></i> Selecionar Fotos / Prints
+            <input type="file" accept="image/*" multiple class="hidden" onchange="handleBatchFilesUpload(event)" />
           </label>
-          <div id="batch-progress-text" class="text-xs text-slate-500 dark:text-slate-400">Nenhum arquivo na fila</div>
+          <span id="batch-progress-text" class="text-xs font-medium text-slate-500 dark:text-slate-400">Aguardando arquivos...</span>
         </div>
-        <div id="batch-items-list" class="space-y-3"></div>
+
+        <div id="batch-items-list" class="space-y-2.5"></div>
       </div>
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-        <span id="batch-count-summary" class="text-xs text-slate-500">0 notas prontas</span>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeModal('batch-modal')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">Fechar</button>
-          <button type="button" id="btn-save-batch" onclick="saveAllBatchItems()" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#FFBE00] hover:bg-[#E5A800] text-black disabled:opacity-40">Salvar Todas no Projeto</button>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <span id="batch-count-summary" class="text-xs font-semibold text-slate-500 dark:text-slate-400">0 nota(s) na fila</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('batch-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Cancelar</button>
+          <button type="button" id="btn-save-batch" disabled onclick="saveAllBatchItems()" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#FFBE00] hover:bg-[#E5A800] text-black disabled:opacity-40">Salvar Todas no Projeto</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Lightbox for Receipt Image (Full Screen + Mouse Wheel Zoom + ESC) -->
-  <div id="lightbox-modal" class="no-print hidden fixed inset-0 z-[60] bg-black/92 backdrop-blur-sm flex flex-col items-center justify-center p-4">
-    <div class="flex items-center justify-between w-full max-w-5xl mb-3 text-white">
-      <div id="lightbox-caption" class="text-sm font-medium truncate pr-4"></div>
+  <!-- Modal: Fullscreen Receipt Lightbox -->
+  <div id="lightbox-modal" class="no-print hidden fixed inset-0 z-[80] bg-black/90 backdrop-blur-sm flex flex-col">
+    <div class="flex items-center justify-between gap-3 px-4 py-3 bg-black/70 border-b border-white/10 text-white shrink-0">
+      <div id="lightbox-caption" class="text-xs sm:text-sm font-semibold truncate">Visualização do Comprovante</div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="rotateLightbox(-90)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Girar Esquerda">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-        </button>
-        <button onclick="rotateLightbox(90)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Girar Direita">
-          <i data-lucide="rotate-cw" class="w-4 h-4"></i>
-        </button>
-        <button onclick="zoomLightbox(-0.25)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Diminuir Zoom">
-          <i data-lucide="zoom-out" class="w-4 h-4"></i>
-        </button>
-        <span id="lightbox-zoom-label" class="text-xs font-mono px-1.5">100%</span>
-        <button onclick="zoomLightbox(0.25)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Aumentar Zoom">
-          <i data-lucide="zoom-in" class="w-4 h-4"></i>
-        </button>
-        <button onclick="closeModal('lightbox-modal')" class="p-2 rounded-xl bg-red-500/80 hover:bg-red-500 ml-1" title="Fechar (ESC)">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <button type="button" onclick="zoomLightbox(-0.25)" title="Diminuir Zoom" class="p-2 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+        <span id="lightbox-zoom-label" class="text-xs font-mono w-12 text-center">100%</span>
+        <button type="button" onclick="zoomLightbox(0.25)" title="Aumentar Zoom" class="p-2 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+        <button type="button" onclick="rotateLightbox(90)" title="Girar 90°" class="p-2 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+        <button type="button" onclick="closeModal('lightbox-modal')" title="Fechar (ESC)" class="p-2 rounded-lg bg-red-600/80 hover:bg-red-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
     </div>
-    <div id="lightbox-stage" class="overflow-auto max-w-full max-h-[84vh] flex items-center justify-center p-4 w-full">
-      <img id="lightbox-img" src="" alt="Comprovante" class="max-h-[78vh] rounded-xl transition-transform duration-150 shadow-2xl" />
+    <div id="lightbox-stage" class="flex-1 overflow-auto flex items-center justify-center p-4">
+      <img id="lightbox-img" src="" alt="Comprovante ampliado" class="max-w-full max-h-full object-contain rounded-lg transition-transform duration-150 shadow-2xl" />
+    </div>
+  </div>
+
+  <!-- Modal: Full Backup & Restore (Export / Copy / Paste / Import All Projects) -->
+  <div id="backup-modal" class="no-print hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <i data-lucide="hard-drive-download" class="w-5 h-5 text-[#FFBE00]"></i>
+            Backup Completo — Exportar & Colar Projetos
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Salve 100% dos seus projetos, notas e fotos antes de atualizar o site e cole de volta em segundos.</p>
+        </div>
+        <button onclick="closeModal('backup-modal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Live Inventory Summary -->
+        <div id="backup-inventory-summary" class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>Calculando projetos e notas salvas...</span>
+        </div>
+
+        <!-- Section 1: Export / Copy All -->
+        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-sm font-bold flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4 text-[#FFBE00]"></i> 1. Exportar Todos os Projetos
+            </h4>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium cursor-pointer select-none">
+              <input type="checkbox" id="backup-include-images" checked class="accent-[#FFBE00] rounded" />
+              <span>Incluir fotos das notas</span>
+            </label>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Inclui <b>todas as viagens/projetos</b>, todas as notas de cada viagem, justificativas, logos e configurações.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportBackupJSON()" class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black text-xs font-bold shadow-md shadow-[#FFBE00]/20">
+              <i data-lucide="download" class="w-4 h-4"></i> Baixar Arquivo Completo (.json)
+            </button>
+            <button type="button" onclick="copyBackupJSON()" class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+              <i data-lucide="copy" class="w-4 h-4"></i> Copiar Tudo (Texto p/ Colar)
+            </button>
+          </div>
+        </div>
+
+        <!-- Section 2: Restore / Paste / Import -->
+        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-bold flex items-center gap-1.5">
+              <i data-lucide="clipboard-paste" class="w-4 h-4 text-emerald-500"></i> 2. Restaurar / Colar Projetos
+            </h4>
+            <select id="backup-restore-mode" class="rounded-lg bg-slate-100 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold focus:outline-none">
+              <option value="merge">Mesclar / Atualizar (Seguro)</option>
+              <option value="replace">Substituir tudo pelo backup</option>
+            </select>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Cole aqui o código de backup copiado anteriormente (<kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]">Ctrl+V</kbd>):</label>
+            <textarea id="backup-paste-input" rows="4" placeholder='{"version": 2, "app": "ZionPay RA", "projects": [...]}' class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 p-3 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+              <i data-lucide="folder-open" class="w-4 h-4"></i> Carregar Arquivo (.json)
+              <input type="file" accept="application/json,.json" class="hidden" onchange="importBackupJSON(event)" />
+            </label>
+            <button type="button" onclick="restoreFromPastedJSON()" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Restaurar do Texto Colado
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <button type="button" onclick="closeModal('backup-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Fechar</button>
+      </div>
     </div>
   </div>
 
@@ -642,7 +720,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection
+      getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, getDocs
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== CONSTANTS & ZION LOGTEC OFFICIAL SVG ====================
@@ -659,53 +737,58 @@
       'Outros': '#64748B'
     };
     const LOCAL_STORAGE_KEY = 'zionpay_ra_local_store_v2';
+    const GEMINI_KEY_STORAGE = 'zionpay_ra_gemini_api_key_v1';
 
-    function getZionLogoSVG(compact = false, forLightBg = false) {
-      const textSubColor = forLightBg ? '#5A5D63' : '#8A8D93';
-      const emblemGray = forLightBg ? '#606368' : '#7A7D82';
-      if (compact) {
-        return `
-          <svg width="105" height="32" viewBox="0 0 210 64" class="h-8 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Zion Logtec">
-            <path d="M 10 34 A 24 24 0 0 1 58 34" fill="none" stroke="#FFBE00" stroke-width="4.5" stroke-linecap="round"/>
-            <path d="M 34 15 C 39 23 41 31 34 42 C 27 31 29 23 34 15 Z" fill="${emblemGray}"/>
-            <path d="M 34 22 C 36.5 26.5 37 31 34 36 C 31 31 31.5 26.5 34 22 Z" fill="${forLightBg ? '#FFFFFF' : '#14161A'}"/>
-            <path d="M 27 40 C 22 33 17 31 11 36 C 17 36 21 39 24 44 Z" fill="${emblemGray}"/>
-            <path d="M 41 40 C 46 33 51 31 57 36 C 51 36 47 39 44 44 Z" fill="${emblemGray}"/>
-            <path d="M 21 44 Q 34 51 47 44 Q 34 56 21 44 Z" fill="#FFBE00"/>
-            <path d="M 34 51 L 34 59 M 29 50 L 25 57 M 39 50 L 43 57" stroke="${emblemGray}" stroke-width="2.4" stroke-linecap="round"/>
-            <text x="72" y="39" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="30" letter-spacing="2" fill="#FFBE00">ZION</text>
-            <text x="74" y="54" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="10.5" letter-spacing="5.8" fill="${textSubColor}">LOGTEC</text>
-          </svg>
-        `;
+    function getSavedGeminiApiKey() {
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch { return ''; }
+    }
+    function setSavedGeminiApiKey(key) {
+      try {
+        if (key && key.trim()) localStorage.setItem(GEMINI_KEY_STORAGE, key.trim());
+        else localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (err) {
+        console.warn('Não foi possível salvar chave localmente:', err.message);
       }
+    }
+
+    // Official Zion Logtec Vector Logo SVG
+    function getZionLogoSVG(compact = false, isLight = false) {
+      const subTextColor = isLight ? '#4B5563' : '#8A8D93';
+      const emblemGray = isLight ? '#525866' : '#7A7D82';
+      const w = compact ? 118 : 152;
+      const h = compact ? 34 : 42;
       return `
-        <svg width="148" height="42" viewBox="0 0 240 68" class="h-10 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Zion Logtec">
-          <path d="M 10 36 A 26 26 0 0 1 62 36" fill="none" stroke="#FFBE00" stroke-width="5" stroke-linecap="round"/>
-          <path d="M 36 16 C 42 25 44 33 36 45 C 28 33 30 25 36 16 Z" fill="${emblemGray}"/>
-          <path d="M 36 23 C 39 28 39.5 33 36 38 C 32.5 33 33 28 36 23 Z" fill="${forLightBg ? '#FFFFFF' : '#14161A'}"/>
-          <path d="M 28 43 C 23 35 18 33 11 38 C 18 38 22 41 25 47 Z" fill="${emblemGray}"/>
-          <path d="M 44 43 C 49 35 54 33 61 38 C 54 38 50 41 47 47 Z" fill="${emblemGray}"/>
-          <path d="M 22 47 Q 36 55 50 47 Q 36 60 22 47 Z" fill="#FFBE00"/>
-          <path d="M 36 54 L 36 63 M 30 53 L 26 61 M 42 53 L 46 61" stroke="${emblemGray}" stroke-width="2.6" stroke-linecap="round"/>
-          <text x="78" y="42" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="2.5" fill="#FFBE00">ZION</text>
-          <text x="80" y="58" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="11.5" letter-spacing="6.8" fill="${textSubColor}">LOGTEC</text>
+        <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 210 60" fill="none" aria-label="Zion Logtec">
+          <!-- Gold Halo -->
+          <path d="M12 31 C12 14, 48 14, 48 31" stroke="#FFBE00" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+          <!-- Fleur-de-lis / Emblem Blades -->
+          <path d="M30 14 C36 22, 36 32, 30 41 C24 32, 24 22, 30 14 Z" fill="${emblemGray}"/>
+          <path d="M27 38 C21 31, 14 28, 7 35 C12 35, 19 37, 24 44 Z" fill="${emblemGray}"/>
+          <path d="M33 38 C39 31, 46 28, 53 35 C48 35, 41 37, 36 44 Z" fill="${emblemGray}"/>
+          <path d="M25 46 L21 54 L28 48 L30 56 L32 48 L39 54 L35 46 Z" fill="${emblemGray}"/>
+          <!-- Gold Lower Crescent -->
+          <path d="M18 42 Q30 49 42 42 Q30 46 18 42 Z" fill="#FFBE00" stroke="#FFBE00" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- ZION Wordmark -->
+          <text x="64" y="37" fill="#FFBE00" font-family="Inter, sans-serif" font-weight="800" font-size="31" letter-spacing="2.5">ZION</text>
+          <!-- LOGTEC Submark -->
+          <text x="66" y="52" fill="${subTextColor}" font-family="Inter, sans-serif" font-weight="600" font-size="11.5" letter-spacing="6.8">LOGTEC</text>
         </svg>
       `;
     }
 
     // ==================== GLOBAL APPLICATION STATE ====================
     const state = {
-      activeTab: 'dashboard',
-      theme: 'dark',
-      firebaseEnabled: false,
-      user: null,
       db: null,
+      user: null,
       appId: typeof __app_id !== 'undefined' ? __app_id : 'zionpay-ra-default',
+      firebaseEnabled: false,
+      expensesUnsubscribe: null,
+      theme: 'dark',
+      activeTab: 'dashboard',
       projects: [],
       activeProjectId: null,
-      expenses: [], // expenses of activeProjectId
-      localExpensesByProject: {}, // used only when running without Firebase
-      expensesUnsubscribe: null,
+      expenses: [],
+      localExpensesByProject: {},
       settings: {
         consultantName: 'Consultor de Implantação',
         defaultCapCafe: 20.00,
@@ -713,36 +796,14 @@
         defaultCapJanta: 62.50,
         customCompanyLogo: null
       },
-      simulatePendingAsAbsorbed: true,
       filters: {
         category: 'Todas',
         date: '',
         onlyExcess: false,
         search: ''
       },
-      reportFlags: {
-        includeImages: true,
-        includeNotes: true,
-        includeZionLogo: true,
-        includeClientLogo: true,
-        includeMealRule: true,
-        includeSettlement: true,
-        includeSignatures: true,
-        chronological: true
-      },
-      calc: {
-        days: 3,
-        cafesPerDay: 1,
-        almocosPerDay: 1,
-        jantasPerDay: 1,
-        totalKm: 420,
-        kmPerLiter: 11,
-        fuelPrice: 6.19,
-        tolls: 96.00,
-        parking: 60.00,
-        water: 35.00,
-        reserve: 150.00
-      },
+      simulatePendingAsAbsorbed: false,
+      chartInstance: null,
       tempClientLogo: null,
       tempReceiptImage: null,
       tempReceiptImageHD: null,
@@ -753,22 +814,47 @@
       batchQueue: [],
       lightboxZoom: 1,
       lightboxRotate: 0,
-      chartInstance: null
+      calc: {
+        days: 3,
+        cafesPerDay: 1,
+        almocosPerDay: 1,
+        jantasPerDay: 1,
+        totalKm: 400,
+        kmPerLiter: 11,
+        fuelPrice: 6.09,
+        tolls: 90,
+        parking: 60,
+        water: 25,
+        reserve: 150
+      },
+      reportFlags: {
+        includeImages: true,
+        includeNotes: true,
+        includeZionLogo: true,
+        includeClientLogo: true,
+        includeSettlement: true,
+        includeMealRule: true,
+        includeSignatures: true,
+        chronological: true
+      }
     };
 
-    // ==================== LOCAL FALLBACK PERSISTENCE ====================
     function saveLocalStore() {
       if (state.firebaseEnabled) return;
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        const payload = {
           projects: state.projects,
-          activeProjectId: state.activeProjectId,
           localExpensesByProject: state.localExpensesByProject,
           settings: state.settings,
-          theme: state.theme
-        }));
+          theme: state.theme,
+          activeProjectId: state.activeProjectId
+        };
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
       } catch (err) {
-        console.warn('LocalStorage cheio ou indisponível:', err.message);
+        console.warn('Erro ao salvar no LocalStorage:', err.message);
+        if (err && err.name === 'QuotaExceededError') {
+          showToast('Armazenamento local cheio! Faça um Backup (.json) e remova viagens antigas.', 'warning');
+        }
       }
     }
 
@@ -2390,15 +2476,6 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       }, 150);
     };
 
-    window.printOfficialReport = function() {
-      const project = getActiveProject();
-      if (!project) return;
-      const fin = calculateProjectFinancials(project, state.expenses);
-      const printContainer = document.getElementById('print-report-container');
-      printContainer.innerHTML = buildOfficialReportHTML(project, fin);
-      setTimeout(() => window.print(), 150);
-    };
-
     window.exportExcelXLSX = function() {
       const project = getActiveProject();
       if (!project) return;
@@ -2464,8 +2541,37 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
 
     // ==================== TAB 6: SETTINGS & BACKUP ====================
     function renderSettingsView(container) {
+      const savedKey = getSavedGeminiApiKey();
       container.innerHTML = `
         <div class="max-w-3xl mx-auto space-y-5">
+          <!-- Gemini AI API Key Card (For GitHub Pages / Standalone Hosting) -->
+          <div class="bg-white dark:bg-[#14161A] border border-[#FFBE00]/40 rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-5 h-5 text-[#FFBE00]"></i>
+                  Leitura Inteligente com IA Gemini (GitHub Pages)
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Cole sua chave gratuita do Google AI Studio para ativar a mesma precisão de leitura de prints do iFood e notas fiscais no site publicado. A chave fica salva <b>somente no seu navegador</b> (nunca vai para o GitHub).
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${savedKey ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}">
+                ${savedKey ? 'IA Ativa' : 'Usando OCR Local'}
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="password" id="set-gemini-key" value="${escapeHTML(savedKey)}" placeholder="Cole sua chave gratuita AIza..." class="flex-1 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+              <button onclick="saveGeminiKeyForm()" class="px-4 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black font-bold text-xs shrink-0">Salvar Chave</button>
+              <button onclick="testGeminiApiKey()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold shrink-0">Testar IA</button>
+              ${savedKey ? `<button onclick="clearGeminiKey()" class="px-3 py-2.5 rounded-xl text-xs text-red-500 hover:bg-red-500/10 shrink-0">Remover</button>` : ''}
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+              Obtenha gratuitamente em: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[#FFBE00] font-semibold underline">aistudio.google.com/app/apikey</a> (clique em <i>Create API key</i>).
+            </div>
+          </div>
+
           <div class="bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <h2 class="text-lg font-bold">Configurações do Consultor & Política Padrão</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2506,14 +2612,20 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
 
           <!-- Backup & Sample -->
           <div class="bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 class="text-base font-bold">Backup & Dados de Demonstração</h3>
+            <div>
+              <h3 class="text-base font-bold">Backup Completo (Todos os Projetos) & Demonstração</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Exporte, copie ou cole todos os seus projetos e notas fiscais sempre que atualizar o site.</p>
+            </div>
             <div class="flex flex-wrap gap-3">
+              <button onclick="openBackupModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black text-xs font-bold shadow-md shadow-[#FFBE00]/20">
+                <i data-lucide="hard-drive-download" class="w-4 h-4"></i> Abrir Central de Backup / Colar Tudo
+              </button>
               <button onclick="exportBackupJSON()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
-                <i data-lucide="download" class="w-4 h-4"></i> Exportar Backup (.json)
+                <i data-lucide="download" class="w-4 h-4"></i> Baixar Tudo (.json)
               </button>
               <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
-                <i data-lucide="upload" class="w-4 h-4"></i> Importar Backup (.json)
-                <input type="file" accept="application/json" class="hidden" onchange="importBackupJSON(event)" />
+                <i data-lucide="upload" class="w-4 h-4"></i> Importar Arquivo (.json)
+                <input type="file" accept="application/json,.json" class="hidden" onchange="importBackupJSON(event)" />
               </label>
               <button onclick="loadSampleTrip()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFBE00]/15 text-[#FFBE00] border border-[#FFBE00]/30 text-xs font-semibold">
                 <i data-lucide="sparkles" class="w-4 h-4"></i> Carregar Viagem de Exemplo
@@ -2523,6 +2635,47 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         </div>
       `;
     }
+
+    window.saveGeminiKeyForm = function() {
+      const val = document.getElementById('set-gemini-key').value.trim();
+      setSavedGeminiApiKey(val);
+      renderMain();
+      showToast(val ? 'Chave Gemini salva localmente no navegador!' : 'Chave removida.');
+    };
+
+    window.clearGeminiKey = function() {
+      setSavedGeminiApiKey('');
+      renderMain();
+      showToast('Chave Gemini removida.', 'info');
+    };
+
+    window.testGeminiApiKey = async function() {
+      const inputVal = document.getElementById('set-gemini-key')?.value?.trim();
+      const key = inputVal || getSavedGeminiApiKey();
+      if (!key) {
+        showToast('Cole uma chave da API Gemini antes de testar.', 'warning');
+        return;
+      }
+      setSavedGeminiApiKey(key);
+      showToast('Testando conexão com IA Gemini...', 'info');
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Responda apenas OK' }] }] })
+        });
+        if (res.ok) {
+          showToast('Conexão com IA Gemini aprovada! Leitura máxima ativa.', 'success');
+          renderMain();
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          showToast(`Falha na chave (${res.status}): ${errData?.error?.message || 'Verifique a chave informada.'}`, 'error');
+        }
+      } catch (err) {
+        showToast('Erro de rede ao testar a API Gemini.', 'error');
+      }
+    };
 
     window.saveSettingsForm = async function() {
       state.settings.consultantName = document.getElementById('set-consultant').value.trim() || 'Consultor';
@@ -2551,46 +2704,249 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       showToast('Logo oficial Zion Logtec restaurado!');
     };
 
-    window.exportBackupJSON = function() {
-      const active = getActiveProject();
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        app: 'ZionPay RA',
-        settings: state.settings,
-        activeProject: active,
-        activeExpenses: state.expenses,
-        allProjects: state.projects
+    // ==================== COMPLETE MULTI-PROJECT BACKUP & RESTORE ENGINE ====================
+    async function collectAllExpensesByProject() {
+      const map = {};
+      for (const p of state.projects) {
+        if (state.firebaseEnabled && state.user) {
+          try {
+            const expCol = collection(state.db, 'artifacts', state.appId, 'users', state.user.uid, 'projects', p.id, 'expenses');
+            const snap = await getDocs(expCol);
+            const list = [];
+            snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0));
+            map[p.id] = list;
+          } catch (err) {
+            console.warn('Erro ao coletar notas do projeto:', p.id, err);
+            map[p.id] = p.id === state.activeProjectId ? [...state.expenses] : [];
+          }
+        } else {
+          const localList = state.localExpensesByProject[p.id] || (p.id === state.activeProjectId ? state.expenses : []);
+          map[p.id] = [...localList];
+        }
+      }
+      return map;
+    }
+
+    async function buildFullBackupPayload(includeImages = true) {
+      const rawMap = await collectAllExpensesByProject();
+      const expensesByProject = {};
+      let totalExpenses = 0;
+      let totalImages = 0;
+
+      for (const [projId, list] of Object.entries(rawMap)) {
+        expensesByProject[projId] = list.map(exp => {
+          totalExpenses++;
+          if (exp.imageData) totalImages++;
+          return includeImages ? { ...exp } : { ...exp, imageData: null };
+        });
+      }
+
+      const projectsClean = state.projects.map(p => (
+        includeImages ? { ...p } : { ...p, clientLogo: null }
+      ));
+
+      return {
+        payload: {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          app: 'ZionPay RA',
+          theme: state.theme,
+          settings: includeImages ? { ...state.settings } : { ...state.settings, customCompanyLogo: null },
+          activeProjectId: state.activeProjectId,
+          projects: projectsClean,
+          expensesByProject
+        },
+        stats: {
+          projectCount: projectsClean.length,
+          expenseCount: totalExpenses,
+          imageCount: totalImages
+        }
       };
+    }
+
+    window.openBackupModal = async function() {
+      const modal = document.getElementById('backup-modal');
+      const summaryEl = document.getElementById('backup-inventory-summary');
+      const pasteEl = document.getElementById('backup-paste-input');
+      if (pasteEl) pasteEl.value = '';
+      modal.classList.remove('hidden');
+      summaryEl.innerHTML = `<span class="text-slate-400">Calculando todos os projetos e notas...</span>`;
+      lucide.createIcons();
+
+      const { payload, stats } = await buildFullBackupPayload(true);
+      const bytes = new Blob([JSON.stringify(payload)]).size;
+      const sizeStr = bytes > 1024 * 1024
+        ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+      summaryEl.innerHTML = `
+        <div class="flex flex-wrap items-center gap-3">
+          <span><b>${stats.projectCount}</b> projeto(s)</span>
+          <span>• <b>${stats.expenseCount}</b> nota(s) no total</span>
+          <span>• <b>${stats.imageCount}</b> foto(s) anexada(s)</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-full bg-[#FFBE00]/15 text-[#FFBE00] font-mono font-bold text-[11px]">~${sizeStr}</span>
+      `;
+    };
+
+    window.exportBackupJSON = async function() {
+      const incEl = document.getElementById('backup-include-images');
+      const includeImages = incEl ? incEl.checked : true;
+      showToast('Montando backup completo de todos os projetos...', 'info');
+      const { payload, stats } = await buildFullBackupPayload(includeImages);
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `ZionPay_RA_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `ZionPay_RA_Backup_Completo_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-      showToast('Backup JSON exportado!');
+      showToast(`Backup completo baixado (${stats.projectCount} viagens e ${stats.expenseCount} notas)!`);
+    };
+
+    window.copyBackupJSON = async function() {
+      const incEl = document.getElementById('backup-include-images');
+      const includeImages = incEl ? incEl.checked : true;
+      const { payload, stats } = await buildFullBackupPayload(includeImages);
+      const text = JSON.stringify(payload);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(ta);
+
+      if (copied) {
+        showToast(`Backup copiado (${stats.projectCount} projetos, ${stats.expenseCount} notas)! Guarde e cole depois.`);
+      } else {
+        const pasteEl = document.getElementById('backup-paste-input');
+        if (pasteEl) {
+          pasteEl.value = text;
+          pasteEl.select();
+        }
+        showToast('Selecione e copie o texto da caixa abaixo (ou use Baixar Arquivo .json).', 'warning');
+      }
+    };
+
+    async function restoreBackupPayload(data, mode = 'merge') {
+      if (!data || typeof data !== 'object') {
+        throw new Error('Estrutura JSON inválida.');
+      }
+
+      // Normalize both v2 (multi-project) and v1 (legacy) backups
+      let projectsToRestore = [];
+      let expensesMap = {};
+
+      if (Array.isArray(data.projects)) {
+        projectsToRestore = data.projects;
+      } else if (Array.isArray(data.allProjects) && data.allProjects.length > 0) {
+        projectsToRestore = data.allProjects;
+      } else if (data.activeProject) {
+        projectsToRestore = [data.activeProject];
+      }
+
+      if (data.expensesByProject && typeof data.expensesByProject === 'object') {
+        expensesMap = data.expensesByProject;
+      } else if (data.activeProject && Array.isArray(data.activeExpenses)) {
+        const legacyId = data.activeProject.id || uid();
+        if (projectsToRestore.length > 0 && !projectsToRestore.some(p => p.id === legacyId)) {
+          projectsToRestore.push({ ...data.activeProject, id: legacyId });
+        }
+        expensesMap[legacyId] = data.activeExpenses;
+      }
+
+      if (projectsToRestore.length === 0 && !data.settings) {
+        throw new Error('Nenhum projeto ou configuração encontrada neste backup.');
+      }
+
+      if (mode === 'replace') {
+        const existingIds = state.projects.map(p => p.id);
+        for (const oldId of existingIds) {
+          if (state.firebaseEnabled && state.user) {
+            const oldExpCol = collection(state.db, 'artifacts', state.appId, 'users', state.user.uid, 'projects', oldId, 'expenses');
+            const oldSnap = await getDocs(oldExpCol);
+            for (const d of oldSnap.docs) {
+              await deleteDoc(doc(state.db, 'artifacts', state.appId, 'users', state.user.uid, 'projects', oldId, 'expenses', d.id));
+            }
+          }
+          await removeProjectFromStore(oldId);
+        }
+      }
+
+      if (data.settings) {
+        state.settings = { ...state.settings, ...data.settings };
+        if (data.theme) applyTheme(data.theme, false);
+        await persistSettings();
+      }
+
+      let restoredProjects = 0;
+      let restoredExpenses = 0;
+      let firstRestoredId = null;
+
+      for (const rawProj of projectsToRestore) {
+        const projId = rawProj.id || uid();
+        if (!firstRestoredId) firstRestoredId = projId;
+        const projObj = { ...rawProj, id: projId };
+        await persistProject(projObj);
+        restoredProjects++;
+
+        const projExpenses = Array.isArray(expensesMap[rawProj.id]) ? expensesMap[rawProj.id] : [];
+        for (const rawExp of projExpenses) {
+          const expObj = { ...rawExp, id: rawExp.id || uid() };
+          await persistExpense(projId, expObj);
+          restoredExpenses++;
+        }
+      }
+
+      const targetId = (data.activeProjectId && projectsToRestore.some(p => p.id === data.activeProjectId))
+        ? data.activeProjectId
+        : (firstRestoredId || state.projects[0]?.id || null);
+
+      if (targetId) selectProject(targetId);
+      renderAll();
+      return { restoredProjects, restoredExpenses };
+    }
+
+    window.restoreFromPastedJSON = async function() {
+      const pasteEl = document.getElementById('backup-paste-input');
+      const mode = document.getElementById('backup-restore-mode')?.value || 'merge';
+      let raw = (pasteEl?.value || '').trim();
+      if (!raw) {
+        showToast('Cole o texto do backup na caixa antes de restaurar.', 'warning');
+        return;
+      }
+      raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        const parsed = JSON.parse(raw);
+        showToast('Restaurando projetos e notas...', 'info');
+        const { restoredProjects, restoredExpenses } = await restoreBackupPayload(parsed, mode);
+        closeModal('backup-modal');
+        showToast(`Restaurado com sucesso: ${restoredProjects} projeto(s) e ${restoredExpenses} nota(s)!`);
+      } catch (err) {
+        console.error('Erro ao restaurar texto colado:', err);
+        showToast('Texto de backup inválido. Verifique se copiou todo o conteúdo.', 'error');
+      }
     };
 
     window.importBackupJSON = async function(e) {
       const file = e.target.files?.[0];
       if (!file) return;
+      const mode = document.getElementById('backup-restore-mode')?.value || 'merge';
       try {
         const text = await file.text();
         const data = JSON.parse(text);
-        if (data.settings) {
-          state.settings = { ...state.settings, ...data.settings };
-          await persistSettings();
-        }
-        if (data.activeProject) {
-          const p = { ...data.activeProject, id: data.activeProject.id || uid() };
-          await persistProject(p);
-          if (Array.isArray(data.activeExpenses)) {
-            for (const exp of data.activeExpenses) {
-              await persistExpense(p.id, { ...exp, id: exp.id || uid() });
-            }
-          }
-          selectProject(p.id);
-        }
-        showToast('Backup importado com sucesso!');
+        showToast('Restaurando backup completo...', 'info');
+        const { restoredProjects, restoredExpenses } = await restoreBackupPayload(data, mode);
+        closeModal('backup-modal');
+        showToast(`Backup restaurado: ${restoredProjects} projeto(s) e ${restoredExpenses} nota(s)!`);
       } catch (err) {
+        console.error('Erro ao importar backup:', err);
         showToast('Arquivo de backup inválido.', 'error');
       }
       e.target.value = '';
@@ -2854,6 +3210,8 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       document.getElementById('ai-filled-badge').classList.add('hidden');
       document.getElementById('ocr-raw-text-box').classList.add('hidden');
       document.getElementById('btn-toggle-ocr-raw').classList.add('hidden');
+      const hintEl = document.getElementById('ocr-gemini-hint');
+      if (hintEl) hintEl.classList.add('hidden');
 
       if (expenseId) {
         const exp = state.expenses.find(x => x.id === expenseId);
@@ -3045,8 +3403,8 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
     }
 
     async function tryGeminiVision(base64Data, mimeType) {
-      const apiKey = "";
-      const models = ['gemini-2.5-flash-preview-09-2025', 'gemini-3-flash-preview'];
+      const apiKey = getSavedGeminiApiKey() || "";
+      const models = ['gemini-3-flash-preview', 'gemini-2.5-flash-preview-09-2025'];
       const prompt = `Você é um extrator especialista em documentos fiscais e prints de aplicativos brasileiros (iFood, Rappi, Uber Eats, 99Food, NFC-e, SAT, cupons de supermercado, recibos de posto de combustível, pedágio CCR/Sem Parar, estacionamento).
 Identifique o VALOR TOTAL FINAL PAGO:
 - No iFood/apps: procure "Total", "Total com entrega", "Pago pelo app", "Valor pago" (ignore subtotais parciais ou descontos isolados).
@@ -3071,7 +3429,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
 
       for (const model of models) {
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3104,18 +3462,80 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       return null;
     }
 
+    // Pre-process image for Tesseract OCR (auto-invert dark screenshots like iFood dark mode + boost contrast)
+    function preprocessImageForOCR(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = img.width < 1100 ? 1.5 : 1;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          let sumLum = 0;
+          const pixels = d.length / 4;
+          for (let i = 0; i < d.length; i += 4) {
+            sumLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          }
+          const isDarkTheme = (sumLum / pixels) < 115;
+
+          for (let i = 0; i < d.length; i += 4) {
+            let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            if (isDarkTheme) lum = 255 - lum;
+            // Contrast boost
+            lum = Math.min(255, Math.max(0, (lum - 128) * 1.45 + 128));
+            d[i] = d[i + 1] = d[i + 2] = lum;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function parseBrazilianDateFromText(text) {
+      const numeric = text.match(/\b(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{2,4})\b/);
+      if (numeric) {
+        let year = numeric[3];
+        if (year.length === 2) year = '20' + year;
+        const m = parseInt(numeric[2], 10);
+        const d = parseInt(numeric[1], 10);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return `${year}-${numeric[2]}-${numeric[1]}`;
+        }
+      }
+      const months = { jan: '01', fev: '02', mar: '03', abr: '04', mai: '05', jun: '06', jul: '07', ago: '08', set: '09', out: '10', nov: '11', dez: '12' };
+      const written = text.toLowerCase().match(/\b(\d{1,2})\s*(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*(?:\s*(?:de\s+)?(\d{4}))?\b/);
+      if (written) {
+        const day = String(parseInt(written[1], 10)).padStart(2, '0');
+        const mon = months[written[2]];
+        const yr = written[3] || String(new Date().getFullYear());
+        return `${yr}-${mon}-${day}`;
+      }
+      if (/\bhoje\b/i.test(text)) return new Date().toISOString().split('T')[0];
+      if (/\bontem\b/i.test(text)) return new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      return null;
+    }
+
     async function runLocalTesseractOCR(dataUrl) {
       if (typeof Tesseract === 'undefined') return null;
       try {
-        const result = await Tesseract.recognize(dataUrl, 'por');
+        const enhancedUrl = await preprocessImageForOCR(dataUrl);
+        const result = await Tesseract.recognize(enhancedUrl, 'por');
         const text = result?.data?.text || '';
         if (!text.trim()) return null;
 
         let valor = null;
-        const totalRegex = /(?:total(?:\s+a\s+pagar|\s+geral|\s+pago|\s+com\s+entrega)?|valor\s+(?:total|a\s+pagar|pago)|pago\s+no\s+app|pago\s+pelo\s+app)[^\d]{0,22}(?:R\$\s*)?(\d{1,4}[.,]\d{2})/gi;
+        const flatText = text.replace(/\r?\n/g, ' ');
+        const totalRegex = /(?:total(?:\s+a\s+pagar|\s+geral|\s+pago|\s+com\s+entrega|\s+do\s+pedido)?|valor\s+(?:total|a\s+pagar|pago)|pago\s+(?:no|pelo)\s+app)[^\d]{0,28}(?:R\$\s*)?(\d{1,4}[.,]\d{2})/gi;
         let match;
         const totalCandidates = [];
-        while ((match = totalRegex.exec(text)) !== null) {
+        while ((match = totalRegex.exec(flatText)) !== null) {
           const v = parseBRLNumber(match[1]);
           if (v && v > 0 && v < 5000) totalCandidates.push(v);
         }
@@ -3124,25 +3544,14 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         } else {
           const priceRegex = /(?:R\$\s*)?(\d{1,4},\d{2})\b/g;
           const prices = [];
-          while ((match = priceRegex.exec(text)) !== null) {
+          while ((match = priceRegex.exec(flatText)) !== null) {
             const v = parseBRLNumber(match[1]);
             if (v && v >= 1 && v < 5000) prices.push(v);
           }
           if (prices.length > 0) valor = Math.max(...prices);
         }
 
-        let data = null;
-        const dateMatch = text.match(/\b(\d{2})[\/\-](\d{2})[\/\-](\d{2,4})\b/);
-        if (dateMatch) {
-          let year = dateMatch[3];
-          if (year.length === 2) year = '20' + year;
-          const m = parseInt(dateMatch[2], 10);
-          const d = parseInt(dateMatch[1], 10);
-          if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-            data = `${year}-${dateMatch[2]}-${dateMatch[1]}`;
-          }
-        }
-
+        const data = parseBrazilianDateFromText(text);
         const timeMatch = text.match(/\b(\d{2}:\d{2})\b/);
         const hora = timeMatch ? timeMatch[1] : null;
 
@@ -3191,7 +3600,9 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       const badgeText = document.getElementById('ai-filled-badge-text');
       const statusEl = document.getElementById('ai-loading-status');
       const overlay = document.getElementById('ai-loading-overlay');
+      const hintEl = document.getElementById('ocr-gemini-hint');
       overlay.classList.remove('hidden');
+      if (hintEl) hintEl.classList.add('hidden');
 
       try {
         const parsed = await extractReceiptDataHybrid(imgSrc, (msg) => {
@@ -3217,14 +3628,18 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           if (state.tempOcrRawText) {
             document.getElementById('btn-toggle-ocr-raw').classList.remove('hidden');
           }
+          if (parsed.engine === 'OCR Local' && !getSavedGeminiApiKey() && hintEl) {
+            hintEl.classList.remove('hidden');
+          }
 
           badgeText.textContent = `Extraído via ${parsed.engine} — revise`;
           badge.classList.remove('hidden');
           renderCategoryChips();
           renderMealChips();
           onExpenseCategoryChange();
-          showToast(`Leitura concluída via ${parsed.engine}!`, 'success');
+          showToast(parsed.valor ? `Leitura concluída via ${parsed.engine}!` : `Texto lido via ${parsed.engine} — confira o valor.`, parsed.valor ? 'success' : 'warning');
         } else {
+          if (!getSavedGeminiApiKey() && hintEl) hintEl.classList.remove('hidden');
           showToast('Não foi possível detectar o valor automaticamente. Use a prévia ao lado para preencher.', 'warning');
         }
       } finally {
@@ -3529,11 +3944,17 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
     });
 
     // ==================== BOOTSTRAP ====================
-    window.addEventListener('load', () => {
+    function bootApp() {
       renderBrandLogos();
       initFirebase();
       lucide.createIcons();
-    });
+    }
+
+    if (document.readyState === 'complete') {
+      bootApp();
+    } else {
+      window.addEventListener('load', bootApp);
+    }
   </script>
 </body>
 </html>

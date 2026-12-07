@@ -430,8 +430,8 @@
           </div>
           <div id="ocr-raw-text-box" class="hidden px-3 py-2 bg-black/80 text-[10px] font-mono text-slate-300 max-h-28 overflow-y-auto border-t border-slate-800 whitespace-pre-wrap"></div>
           <div id="ocr-gemini-hint" class="hidden px-3 py-2 bg-amber-500/10 border-t border-amber-500/30 text-[11px] text-amber-300 flex items-center justify-between gap-2">
-            <span>Lido com <b>OCR Local</b>. Para precisão máxima (igual ao Canvas), ative sua chave gratuita da IA Gemini.</span>
-            <button type="button" onclick="closeModal('expense-modal'); setActiveTabFromUI('settings')" class="px-2.5 py-1 rounded-lg bg-[#FFBE00] text-black font-bold text-[10px] shrink-0">Ativar IA</button>
+            <span id="ocr-gemini-hint-text">Lido com <b>OCR Local</b>. Configure Gemini Flash-Lite ou Groq Vision (1.000 notas/dia grátis) para leitura máxima.</span>
+            <button type="button" onclick="closeModal('expense-modal'); setActiveTabFromUI('settings')" class="px-2.5 py-1 rounded-lg bg-[#FFBE00] text-black font-bold text-[10px] shrink-0">Configurar IA</button>
           </div>
         </div>
 
@@ -738,6 +738,11 @@
     };
     const LOCAL_STORAGE_KEY = 'zionpay_ra_local_store_v2';
     const GEMINI_KEY_STORAGE = 'zionpay_ra_gemini_api_key_v1';
+    const GROQ_KEY_STORAGE = 'zionpay_ra_groq_api_key_v1';
+    const AI_PREF_STORAGE = 'zionpay_ra_ai_provider_pref_v1';
+
+    // Track models that hit 429 rate limits temporarily so we don't waste calls
+    const modelCooldownUntil = {};
 
     function getSavedGeminiApiKey() {
       try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch { return ''; }
@@ -747,8 +752,25 @@
         if (key && key.trim()) localStorage.setItem(GEMINI_KEY_STORAGE, key.trim());
         else localStorage.removeItem(GEMINI_KEY_STORAGE);
       } catch (err) {
-        console.warn('Não foi possível salvar chave localmente:', err.message);
+        console.warn('Não foi possível salvar chave Gemini localmente:', err.message);
       }
+    }
+    function getSavedGroqApiKey() {
+      try { return (localStorage.getItem(GROQ_KEY_STORAGE) || '').trim(); } catch { return ''; }
+    }
+    function setSavedGroqApiKey(key) {
+      try {
+        if (key && key.trim()) localStorage.setItem(GROQ_KEY_STORAGE, key.trim());
+        else localStorage.removeItem(GROQ_KEY_STORAGE);
+      } catch (err) {
+        console.warn('Não foi possível salvar chave Groq localmente:', err.message);
+      }
+    }
+    function getAiProviderPref() {
+      try { return localStorage.getItem(AI_PREF_STORAGE) || 'auto'; } catch { return 'auto'; }
+    }
+    function setAiProviderPref(pref) {
+      try { localStorage.setItem(AI_PREF_STORAGE, pref || 'auto'); } catch {}
     }
 
     // Official Zion Logtec Vector Logo SVG
@@ -2542,33 +2564,86 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
     // ==================== TAB 6: SETTINGS & BACKUP ====================
     function renderSettingsView(container) {
       const savedKey = getSavedGeminiApiKey();
+      const savedGroqKey = getSavedGroqApiKey();
+      const aiPref = getAiProviderPref();
+      const activeBadge = (savedKey && savedGroqKey)
+        ? { cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30', text: 'Dupla IA Ativa (Gemini + Groq)' }
+        : savedGroqKey
+          ? { cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30', text: 'Groq Vision Ativa (~1.000/dia)' }
+          : savedKey
+            ? { cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30', text: 'Gemini Flash-Lite Ativo' }
+            : { cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30', text: 'Usando OCR Local' };
+
       container.innerHTML = `
         <div class="max-w-3xl mx-auto space-y-5">
-          <!-- Gemini AI API Key Card (For GitHub Pages / Standalone Hosting) -->
-          <div class="bg-white dark:bg-[#14161A] border border-[#FFBE00]/40 rounded-2xl p-6 space-y-4">
+          <!-- Multi-Provider AI Vision Card (Gemini Flash-Lite + Groq Vision) -->
+          <div class="bg-white dark:bg-[#14161A] border border-[#FFBE00]/40 rounded-2xl p-6 space-y-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 class="text-base font-bold flex items-center gap-2">
                   <i data-lucide="sparkles" class="w-5 h-5 text-[#FFBE00]"></i>
-                  Leitura Inteligente com IA Gemini (GitHub Pages)
+                  Leitura Inteligente com IA (Alta Capacidade Gratuita)
                 </h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Cole sua chave gratuita do Google AI Studio para ativar a mesma precisão de leitura de prints do iFood e notas fiscais no site publicado. A chave fica salva <b>somente no seu navegador</b> (nunca vai para o GitHub).
+                  Configure 1 ou 2 provedores abaixo. Se um atingir o limite diário, o sistema alterna automaticamente para o próximo — suas chaves ficam salvas <b>somente no seu navegador</b>.
                 </p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${savedKey ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}">
-                ${savedKey ? 'IA Ativa' : 'Usando OCR Local'}
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${activeBadge.cls}">
+                ${activeBadge.text}
               </span>
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input type="password" id="set-gemini-key" value="${escapeHTML(savedKey)}" placeholder="Cole sua chave gratuita AIza..." class="flex-1 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
-              <button onclick="saveGeminiKeyForm()" class="px-4 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black font-bold text-xs shrink-0">Salvar Chave</button>
-              <button onclick="testGeminiApiKey()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold shrink-0">Testar IA</button>
-              ${savedKey ? `<button onclick="clearGeminiKey()" class="px-3 py-2.5 rounded-xl text-xs text-red-500 hover:bg-red-500/10 shrink-0">Remover</button>` : ''}
+            <!-- Priority selector -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700/80">
+              <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Ordem de Prioridade da IA:</label>
+              <select id="set-ai-pref" onchange="changeAiProviderPref(this.value)" class="rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold focus:ring-2 focus:ring-[#FFBE00] focus:outline-none">
+                <option value="auto" ${aiPref === 'auto' ? 'selected' : ''}>Automático: Gemini Flash-Lite → Groq Vision → OCR Local</option>
+                <option value="groq" ${aiPref === 'groq' ? 'selected' : ''}>Groq Vision primeiro (~1.000/dia) → Gemini → OCR Local</option>
+                <option value="gemini" ${aiPref === 'gemini' ? 'selected' : ''}>Somente Gemini (rotação Flash-Lite) → OCR Local</option>
+              </select>
             </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">
-              Obtenha gratuitamente em: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[#FFBE00] font-semibold underline">aistudio.google.com/app/apikey</a> (clique em <i>Create API key</i>).
+
+            <!-- Provider 1: Gemini Flash-Lite + Google AI Pro Credits -->
+            <div class="space-y-2.5 p-4 rounded-xl bg-slate-50/70 dark:bg-[#1E2128]/60 border border-slate-200 dark:border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-bold flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ${savedKey ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  1. Google Gemini (Flash-Lite — até ~500 notas/dia grátis)
+                </div>
+                <span class="text-[10px] text-slate-500 dark:text-slate-400">Rotação automática entre modelos Flash-Lite</span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="password" id="set-gemini-key" value="${escapeHTML(savedKey)}" placeholder="Cole sua chave Gemini (AIza...)" class="flex-1 rounded-xl bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+                <button onclick="saveGeminiKeyForm()" class="px-3.5 py-2 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black font-bold text-xs shrink-0">Salvar</button>
+                <button onclick="testGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#14161A] hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold shrink-0">Testar</button>
+                ${savedKey ? `<button onclick="clearGeminiKey()" class="px-2.5 py-2 rounded-xl text-xs text-red-500 hover:bg-red-500/10 shrink-0">Remover</button>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+                <div>Chave gratuita: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[#FFBE00] font-semibold underline">aistudio.google.com/app/apikey</a></div>
+                <div class="text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <b>Dica para assinantes Google AI Pro:</b> no menu esquerdo do <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Google AI Studio</a>, clique em <b>Claim monthly credits</b> para resgatar <b>US$ 10/mês inclusos</b> no seu plano (rende +20.000 notas/mês no Flash-Lite!).
+                </div>
+              </div>
+            </div>
+
+            <!-- Provider 2: Groq Vision (Llama 4 Scout — 1,000/day FREE, no card) -->
+            <div class="space-y-2.5 p-4 rounded-xl bg-slate-50/70 dark:bg-[#1E2128]/60 border border-slate-200 dark:border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-bold flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ${savedGroqKey ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  2. Groq Vision (Llama 4 Scout — ~1.000 notas/dia GRÁTIS, sem cartão)
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-400">Recomendado como Backup/Principal</span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="password" id="set-groq-key" value="${escapeHTML(savedGroqKey)}" placeholder="Cole sua chave gratuita Groq (gsk_...)" class="flex-1 rounded-xl bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+                <button onclick="saveGroqKeyForm()" class="px-3.5 py-2 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black font-bold text-xs shrink-0">Salvar</button>
+                <button onclick="testGroqApiKey()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#14161A] hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold shrink-0">Testar</button>
+                ${savedGroqKey ? `<button onclick="clearGroqKey()" class="px-2.5 py-2 rounded-xl text-xs text-red-500 hover:bg-red-500/10 shrink-0">Remover</button>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                Crie sua chave gratuita em 30 segundos (sem cartão): <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="text-[#FFBE00] font-semibold underline">console.groq.com/keys</a> → clique em <i>Create API Key</i>.
+              </div>
             </div>
           </div>
 
@@ -2639,6 +2714,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
     window.saveGeminiKeyForm = function() {
       const val = document.getElementById('set-gemini-key').value.trim();
       setSavedGeminiApiKey(val);
+      Object.keys(modelCooldownUntil).forEach(k => delete modelCooldownUntil[k]);
       renderMain();
       showToast(val ? 'Chave Gemini salva localmente no navegador!' : 'Chave removida.');
     };
@@ -2649,6 +2725,24 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       showToast('Chave Gemini removida.', 'info');
     };
 
+    window.saveGroqKeyForm = function() {
+      const val = document.getElementById('set-groq-key').value.trim();
+      setSavedGroqApiKey(val);
+      renderMain();
+      showToast(val ? 'Chave Groq Vision salva localmente!' : 'Chave Groq removida.');
+    };
+
+    window.clearGroqKey = function() {
+      setSavedGroqApiKey('');
+      renderMain();
+      showToast('Chave Groq removida.', 'info');
+    };
+
+    window.changeAiProviderPref = function(val) {
+      setAiProviderPref(val);
+      showToast('Prioridade de IA atualizada!', 'info');
+    };
+
     window.testGeminiApiKey = async function() {
       const inputVal = document.getElementById('set-gemini-key')?.value?.trim();
       const key = inputVal || getSavedGeminiApiKey();
@@ -2657,23 +2751,62 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         return;
       }
       setSavedGeminiApiKey(key);
-      showToast('Testando conexão com IA Gemini...', 'info');
+      showToast('Testando conexão com Gemini Flash-Lite...', 'info');
+      const testModels = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+      let lastErr = 'Verifique a chave informada.';
+      for (const model of testModels) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: 'Responda apenas OK' }] }] })
+          });
+          if (res.ok) {
+            showToast(`Gemini aprovado via ${model}! Leitura de alta capacidade ativa.`, 'success');
+            renderMain();
+            return;
+          }
+          const errData = await res.json().catch(() => ({}));
+          lastErr = `(${res.status}) ${errData?.error?.message || model}`;
+        } catch (err) {
+          lastErr = 'Erro de rede ao conectar no Gemini.';
+        }
+      }
+      showToast(`Falha no Gemini: ${lastErr}`, 'error');
+    };
+
+    window.testGroqApiKey = async function() {
+      const inputVal = document.getElementById('set-groq-key')?.value?.trim();
+      const key = inputVal || getSavedGroqApiKey();
+      if (!key) {
+        showToast('Cole uma chave Groq (gsk_...) antes de testar.', 'warning');
+        return;
+      }
+      setSavedGroqApiKey(key);
+      showToast('Testando conexão com Groq Vision (Llama 4)...', 'info');
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`;
-        const res = await fetch(url, {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: 'Responda apenas OK' }] }] })
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${key}`
+          },
+          body: JSON.stringify({
+            model: 'meta-llama/llama-4-scout-17b-16e-instruct',
+            messages: [{ role: 'user', content: 'Responda apenas OK' }],
+            max_tokens: 10
+          })
         });
         if (res.ok) {
-          showToast('Conexão com IA Gemini aprovada! Leitura máxima ativa.', 'success');
+          showToast('Groq Vision (Llama 4 Scout) aprovada! ~1.000 notas/dia grátis disponíveis.', 'success');
           renderMain();
         } else {
           const errData = await res.json().catch(() => ({}));
-          showToast(`Falha na chave (${res.status}): ${errData?.error?.message || 'Verifique a chave informada.'}`, 'error');
+          showToast(`Falha na Groq (${res.status}): ${errData?.error?.message || 'Verifique sua chave gsk_...'}`, 'error');
         }
       } catch (err) {
-        showToast('Erro de rede ao testar a API Gemini.', 'error');
+        showToast('Erro de rede ao testar a API Groq.', 'error');
       }
     };
 
@@ -3381,31 +3514,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       return 'Almoço';
     }
 
-    async function extractReceiptDataHybrid(hdDataUrl, onStatus = () => {}) {
-      const mimeMatch = hdDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-      const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-      const base64Data = mimeMatch ? mimeMatch[2] : hdDataUrl.split(',')[1];
-
-      // 1) PRIMARY ENGINE: Gemini Vision API
-      onStatus('Analisando nota com IA Gemini...');
-      const geminiResult = await tryGeminiVision(base64Data, mimeType);
-      if (geminiResult && geminiResult.valor && geminiResult.valor > 0) {
-        return { ...geminiResult, engine: 'IA Gemini', rawText: geminiResult.resumoItens || '' };
-      }
-
-      // 2) SECONDARY ENGINE: Local Tesseract.js OCR Fallback
-      onStatus('Lendo texto com OCR local (Tesseract)...');
-      const ocrResult = await runLocalTesseractOCR(hdDataUrl);
-      if (ocrResult) {
-        return { ...ocrResult, engine: 'OCR Local' };
-      }
-      return null;
-    }
-
-    async function tryGeminiVision(base64Data, mimeType) {
-      const apiKey = getSavedGeminiApiKey() || "";
-      const models = ['gemini-3-flash-preview', 'gemini-2.5-flash-preview-09-2025'];
-      const prompt = `Você é um extrator especialista em documentos fiscais e prints de aplicativos brasileiros (iFood, Rappi, Uber Eats, 99Food, NFC-e, SAT, cupons de supermercado, recibos de posto de combustível, pedágio CCR/Sem Parar, estacionamento).
+    const RECEIPT_AI_PROMPT = `Você é um extrator especialista em documentos fiscais e prints de aplicativos brasileiros (iFood, Rappi, Uber Eats, 99Food, NFC-e, SAT, cupons de supermercado, recibos de posto de combustível, pedágio CCR/Sem Parar, estacionamento).
 Identifique o VALOR TOTAL FINAL PAGO:
 - No iFood/apps: procure "Total", "Total com entrega", "Pago pelo app", "Valor pago" (ignore subtotais parciais ou descontos isolados).
 - Em cupons fiscais: procure "VALOR A PAGAR R$", "VALOR TOTAL R$", "TOTAL R$", "CARTÃO", "PIX".
@@ -3414,11 +3523,86 @@ Identifique o VALOR TOTAL FINAL PAGO:
 Retorne ESTRITAMENTE um JSON válido com as chaves:
 {"valor": number|null, "data": "YYYY-MM-DD"|null, "hora": "HH:MM"|null, "estabelecimento": string|null, "categoria": "Alimentação"|"Gasolina"|"Pedágio"|"Água"|"Estacionamento"|"Reserva de Emergência"|"Outros", "tipoRefeicao": "Café da Manhã"|"Almoço"|"Janta"|"Exceção / Personalizado"|null, "origem": "Nota Fiscal / Cupom"|"Print iFood / App"|"Recibo"|"Outro", "resumoItens": string|null}`;
 
+    function parseReceiptAIJSON(rawText) {
+      if (!rawText) return null;
+      const clean = String(rawText).replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      const objMatch = clean.match(/\{[\s\S]*\}/);
+      if (!objMatch) return null;
+      const parsed = JSON.parse(objMatch[0]);
+      const valor = parseBRLNumber(parsed.valor);
+      if (!valor || valor <= 0) return null;
+      const rawMerchant = parsed.estabelecimento ? cleanMerchantLine(parsed.estabelecimento) : null;
+      return {
+        valor,
+        data: parsed.data && /^\d{4}-\d{2}-\d{2}$/.test(parsed.data) ? parsed.data : null,
+        hora: parsed.hora || null,
+        estabelecimento: (rawMerchant && !isIgnoredMerchantLine(rawMerchant)) ? rawMerchant : null,
+        categoria: CATEGORIES.includes(parsed.categoria) ? parsed.categoria : 'Outros',
+        tipoRefeicao: parsed.tipoRefeicao || (parsed.categoria === 'Alimentação' ? inferMealByTime(parsed.hora) : null),
+        origem: parsed.origem || 'Nota Fiscal / Cupom',
+        resumoItens: parsed.resumoItens || ''
+      };
+    }
+
+    async function extractReceiptDataHybrid(hdDataUrl, onStatus = () => {}) {
+      const mimeMatch = hdDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const base64Data = mimeMatch ? mimeMatch[2] : hdDataUrl.split(',')[1];
+
+      const pref = getAiProviderPref();
+      const hasGroq = Boolean(getSavedGroqApiKey());
+      let hitRateLimit = false;
+
+      // Decide provider chain according to user preference
+      const chain = pref === 'groq'
+        ? ['groq', 'gemini']
+        : pref === 'gemini'
+          ? ['gemini']
+          : ['gemini', 'groq'];
+
+      for (const provider of chain) {
+        if (provider === 'gemini') {
+          onStatus('Analisando nota com IA Gemini (Flash-Lite)...');
+          const res = await tryGeminiVision(base64Data, mimeType);
+          if (res?.data) {
+            return { ...res.data, engine: `IA Gemini (${res.modelLabel})`, rawText: res.data.resumoItens || '' };
+          }
+          if (res?.rateLimited) hitRateLimit = true;
+        } else if (provider === 'groq' && hasGroq) {
+          onStatus('Analisando nota com IA Groq (Llama 4 Vision)...');
+          const res = await tryGroqVision(base64Data, mimeType);
+          if (res?.data) {
+            return { ...res.data, engine: 'IA Groq (Llama 4)', rawText: res.data.resumoItens || '' };
+          }
+          if (res?.rateLimited) hitRateLimit = true;
+        }
+      }
+
+      // FINAL FALLBACK: Local Tesseract.js OCR (100% offline & unlimited)
+      onStatus(hitRateLimit ? 'Limite temporário na IA — lendo com OCR local...' : 'Lendo texto com OCR local (Tesseract)...');
+      const ocrResult = await runLocalTesseractOCR(hdDataUrl);
+      if (ocrResult) {
+        return { ...ocrResult, engine: 'OCR Local', quotaHit: hitRateLimit };
+      }
+      return hitRateLimit ? { quotaHit: true, engine: 'Limite Atingido' } : null;
+    }
+
+    async function tryGeminiVision(base64Data, mimeType) {
+      const apiKey = getSavedGeminiApiKey() || "";
+      // High-quota Flash-Lite models FIRST (~500 RPD free), then Flash fallbacks
+      const models = [
+        { id: 'gemini-3.1-flash-lite', label: '3.1 Flash-Lite' },
+        { id: 'gemini-3.5-flash-lite', label: '3.5 Flash-Lite' },
+        { id: 'gemini-2.5-flash-lite', label: '2.5 Flash-Lite' },
+        { id: 'gemini-3-flash-preview', label: '3 Flash' },
+        { id: 'gemini-2.5-flash', label: '2.5 Flash' }
+      ];
+
       const payload = {
         contents: [{
           role: "user",
           parts: [
-            { text: prompt },
+            { text: RECEIPT_AI_PROMPT },
             { inlineData: { mimeType, data: base64Data } }
           ]
         }],
@@ -3428,39 +3612,89 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         }
       };
 
-      for (const model of models) {
+      let sawRateLimit = false;
+      const now = Date.now();
+
+      for (const m of models) {
+        if (modelCooldownUntil[m.id] && modelCooldownUntil[m.id] > now) {
+          sawRateLimit = true;
+          continue;
+        }
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          if (res.status === 429) {
+            sawRateLimit = true;
+            // Cooldown this specific model for 3 minutes and immediately rotate to the next model
+            modelCooldownUntil[m.id] = Date.now() + 3 * 60 * 1000;
+            continue;
+          }
           if (!res.ok) continue;
           const json = await res.json();
-          let raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          raw = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
-          const objMatch = raw.match(/\{[\s\S]*\}/);
-          if (!objMatch) continue;
-          const parsed = JSON.parse(objMatch[0]);
-          const valor = parseBRLNumber(parsed.valor);
-          if (valor && valor > 0) {
-            return {
-              valor,
-              data: parsed.data && /^\d{4}-\d{2}-\d{2}$/.test(parsed.data) ? parsed.data : null,
-              hora: parsed.hora || null,
-              estabelecimento: parsed.estabelecimento ? cleanMerchantLine(parsed.estabelecimento) : null,
-              categoria: CATEGORIES.includes(parsed.categoria) ? parsed.categoria : 'Outros',
-              tipoRefeicao: parsed.tipoRefeicao || (parsed.categoria === 'Alimentação' ? inferMealByTime(parsed.hora) : null),
-              origem: parsed.origem || 'Nota Fiscal / Cupom',
-              resumoItens: parsed.resumoItens || ''
-            };
+          const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const parsed = parseReceiptAIJSON(raw);
+          if (parsed) {
+            return { data: parsed, modelLabel: m.label };
           }
         } catch (err) {
-          // Fall through to next model or Tesseract
+          // Fall through to next model
         }
       }
-      return null;
+      return { data: null, rateLimited: sawRateLimit };
+    }
+
+    async function tryGroqVision(base64Data, mimeType) {
+      const groqKey = getSavedGroqApiKey();
+      if (!groqKey) return { data: null, rateLimited: false };
+
+      const groqModels = [
+        'meta-llama/llama-4-scout-17b-16e-instruct',
+        'meta-llama/llama-4-maverick-17b-128e-instruct'
+      ];
+
+      let sawRateLimit = false;
+      for (const model of groqModels) {
+        try {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${groqKey}`
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              max_tokens: 450,
+              response_format: { type: 'json_object' },
+              messages: [{
+                role: 'user',
+                content: [
+                  { type: 'text', text: RECEIPT_AI_PROMPT },
+                  { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } }
+                ]
+              }]
+            })
+          });
+          if (res.status === 429) {
+            sawRateLimit = true;
+            continue;
+          }
+          if (!res.ok) continue;
+          const json = await res.json();
+          const raw = json?.choices?.[0]?.message?.content || '';
+          const parsed = parseReceiptAIJSON(raw);
+          if (parsed) {
+            return { data: parsed, modelLabel: 'Llama 4' };
+          }
+        } catch (err) {
+          // Try next Groq model or fallback
+        }
+      }
+      return { data: null, rateLimited: sawRateLimit };
     }
 
     // Normalize string for accent-insensitive matching
@@ -3689,6 +3923,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       const statusEl = document.getElementById('ai-loading-status');
       const overlay = document.getElementById('ai-loading-overlay');
       const hintEl = document.getElementById('ocr-gemini-hint');
+      const hintTextEl = document.getElementById('ocr-gemini-hint-text');
       overlay.classList.remove('hidden');
       if (hintEl) hintEl.classList.add('hidden');
 
@@ -3697,7 +3932,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           statusEl.textContent = msg;
         });
 
-        if (parsed) {
+        if (parsed && (parsed.valor || parsed.rawText)) {
           if (parsed.valor) document.getElementById('exp-amount').value = Number(parsed.valor).toFixed(2);
           if (parsed.data && !document.getElementById('exp-no-date').checked) {
             document.getElementById('exp-date').value = parsed.data;
@@ -3716,7 +3951,12 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           if (state.tempOcrRawText) {
             document.getElementById('btn-toggle-ocr-raw').classList.remove('hidden');
           }
-          if (parsed.engine === 'OCR Local' && !getSavedGeminiApiKey() && hintEl) {
+          if (parsed.engine === 'OCR Local' && hintEl) {
+            if (hintTextEl) {
+              hintTextEl.innerHTML = parsed.quotaHit
+                ? `Limite temporário da API Gemini atingido. Adicione a chave gratuita da <b>Groq Vision (~1.000 notas/dia)</b> em Configurações!`
+                : `Lido com <b>OCR Local</b>. Configure <b>Gemini Flash-Lite</b> ou <b>Groq Vision (~1.000/dia grátis)</b> para leitura máxima.`;
+            }
             hintEl.classList.remove('hidden');
           }
 
@@ -3725,9 +3965,19 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           renderCategoryChips();
           renderMealChips();
           onExpenseCategoryChange();
-          showToast(parsed.valor ? `Leitura concluída via ${parsed.engine}!` : `Texto lido via ${parsed.engine} — confira o valor.`, parsed.valor ? 'success' : 'warning');
+          showToast(
+            parsed.quotaHit
+              ? 'Cota temporária da IA atingida — lido com OCR Local. Configure a Groq Vision para +1.000 notas/dia!'
+              : (parsed.valor ? `Leitura concluída via ${parsed.engine}!` : `Texto lido via ${parsed.engine} — confira o valor.`),
+            parsed.quotaHit ? 'warning' : (parsed.valor ? 'success' : 'warning')
+          );
         } else {
-          if (!getSavedGeminiApiKey() && hintEl) hintEl.classList.remove('hidden');
+          if (hintEl) {
+            if (hintTextEl && parsed?.quotaHit) {
+              hintTextEl.innerHTML = `Cota da API atingida. Ative a <b>Groq Vision (~1.000/dia grátis)</b> ou resgate os <b>US$ 10/mês do Google AI Pro</b>.`;
+            }
+            hintEl.classList.remove('hidden');
+          }
           showToast('Não foi possível detectar o valor automaticamente. Use a prévia ao lado para preencher.', 'warning');
         }
       } finally {
@@ -3902,7 +4152,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
 
         prog.textContent = `Processando nota ${i + 1} de ${files.length}...`;
         const parsed = await extractReceiptDataHybrid(hd);
-        if (parsed) {
+        if (parsed && (parsed.valor || parsed.estabelecimento)) {
           if (parsed.valor) item.amount = Number(parsed.valor).toFixed(2);
           if (parsed.data && !state.preferNoDate) item.date = parsed.data;
           if (parsed.estabelecimento) item.merchant = parsed.estabelecimento;
@@ -3914,6 +4164,10 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           item.status = 'Revisar';
         }
         renderBatchQueue();
+        // Gentle pause between batch requests to respect free-tier RPM limits
+        if (i < files.length - 1) {
+          await new Promise(r => setTimeout(r, 1200));
+        }
       }
       prog.textContent = `Concluído: ${files.length} nota(s) processada(s).`;
       e.target.value = '';

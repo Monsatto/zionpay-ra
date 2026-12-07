@@ -3409,6 +3409,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
 Identifique o VALOR TOTAL FINAL PAGO:
 - No iFood/apps: procure "Total", "Total com entrega", "Pago pelo app", "Valor pago" (ignore subtotais parciais ou descontos isolados).
 - Em cupons fiscais: procure "VALOR A PAGAR R$", "VALOR TOTAL R$", "TOTAL R$", "CARTÃO", "PIX".
+- Para "estabelecimento": extraia APENAS o nome real do restaurante, loja, posto ou concessionária. NUNCA retorne textos de interface como "DETALHES DO PEDIDO", "Ajuda", "Ver cardápio", "Resumo do pedido", "Pedido concluído", "DANFE" ou "Cupom Fiscal".
 - Se for Alimentação e houver horário: até 10:30 = "Café da Manhã", 10:31 às 15:30 = "Almoço", após 16:30 = "Janta".
 Retorne ESTRITAMENTE um JSON válido com as chaves:
 {"valor": number|null, "data": "YYYY-MM-DD"|null, "hora": "HH:MM"|null, "estabelecimento": string|null, "categoria": "Alimentação"|"Gasolina"|"Pedágio"|"Água"|"Estacionamento"|"Reserva de Emergência"|"Outros", "tipoRefeicao": "Café da Manhã"|"Almoço"|"Janta"|"Exceção / Personalizado"|null, "origem": "Nota Fiscal / Cupom"|"Print iFood / App"|"Recibo"|"Outro", "resumoItens": string|null}`;
@@ -3448,7 +3449,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
               valor,
               data: parsed.data && /^\d{4}-\d{2}-\d{2}$/.test(parsed.data) ? parsed.data : null,
               hora: parsed.hora || null,
-              estabelecimento: parsed.estabelecimento || null,
+              estabelecimento: parsed.estabelecimento ? cleanMerchantLine(parsed.estabelecimento) : null,
               categoria: CATEGORIES.includes(parsed.categoria) ? parsed.categoria : 'Outros',
               tipoRefeicao: parsed.tipoRefeicao || (parsed.categoria === 'Alimentação' ? inferMealByTime(parsed.hora) : null),
               origem: parsed.origem || 'Nota Fiscal / Cupom',
@@ -3460,6 +3461,93 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         }
       }
       return null;
+    }
+
+    // Normalize string for accent-insensitive matching
+    function normalizeText(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    // Clean UI arrows, logo OCR artifacts and trailing action buttons from a merchant line
+    function cleanMerchantLine(line) {
+      return String(line || '')
+        .replace(/^[^A-Za-zÀ-ÿ0-9]+/, '')
+        .replace(/\b(?:ajuda|ver\s+card[aá]pio|ver\s+loja|seguir|detalhes\s+do\s+pedido)\b/gi, '')
+        .replace(/[^A-Za-zÀ-ÿ0-9)&]+$/, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    // Filter out app navigation headers, phone status bars, prices, dates and fiscal boilerplate
+    function isIgnoredMerchantLine(rawLine) {
+      const cleaned = cleanMerchantLine(rawLine);
+      const norm = normalizeText(cleaned);
+      if (!norm || norm.length < 3) return true;
+
+      // Must have at least 3 alphabetic letters
+      const letters = norm.match(/[a-z]/g) || [];
+      if (letters.length < 3) return true;
+
+      // Ignore mobile status bar (clock, 4G/5G, battery %)
+      if (/\b(4g|5g|lte|wi-?fi|volte)\b/.test(norm) || /\d{1,3}%/.test(norm)) return true;
+
+      // Ignore prices, dates, quantities (e.g. "2x Hamburguer", "R$ 45,00")
+      if (/r\$\s*\d/.test(norm) || /\b\d{1,4},\d{2}\b/.test(norm)) return true;
+      if (/^\d{1,2}\s*x\b/.test(norm) || /^\d{2}[\/\-\.]\d{2}[\/\-\.]\d{2,4}/.test(norm)) return true;
+
+      // Ignore UI headers, buttons and standard receipt boilerplate
+      const ignoredPatterns = [
+        /detalhes?\s+do\s+pedido/,
+        /resumo\s+(do\s+pedido|de\s+valores)/,
+        /meus?\s+pedidos?/,
+        /^(ajuda|voltar|fechar|inicio|buscar|perfil|compartilhar|avaliar|avalie|repetir\s+pedido|acompanhar|chat|suporte)$/,
+        /ver\s+(cardapio|loja|recibo|nota|detalhes|comprovante)/,
+        /pedido\s+(n[º°o\.]?|#|concluido|entregue|cancelado|confirmado|em\s+preparo|realizado)/,
+        /^(pedido|entrega|pagamento|subtotal|total|desconto|cupom|itens|observacoes|endereco)$/,
+        /(taxa\s+de\s+entrega|taxa\s+de\s+servico|valor\s+(total|pago|a\s+pagar)|forma\s+de\s+pagamento|pago\s+(no|pelo)\s+app|entrega\s+realizada|previsao\s+de\s+entrega|endereco\s+de\s+entrega|falar\s+com\s+a\s+loja|adicionar\s+a\s+sacola|ganhe\s+desconto|clube\s+ifood|pagamento\s+pelo\s+app)/,
+        /^(ifood|rappi|uber\s*eats|99food|pix|credito|debito|mastercard|visa|elo|alelo|sodexo|vr|ticket)$/,
+        /(danfe|nfc-?e|nf-?e|cf-?e|sat\b|cupom\s+fiscal|documento\s+auxiliar|nota\s+fiscal|extrato\s+n|nao\s+e\s+documento|sem\s+valor\s+fiscal|via\s+do\s+cliente|via\s+estabelecimento|comprovante\s+de\s+(pagamento|venda|transferencia)|consumidor\s+nao\s+identificado)/,
+        /^(cnpj|cpf|ie|im|cep|tel|fone|sac|rua|av\.?|avenida|rod\.?|rodovia|estrada|bairro|cidade)\b/
+      ];
+
+      return ignoredPatterns.some(rx => rx.test(norm));
+    }
+
+    // Smart merchant extractor tailored for iFood/delivery screenshots and Brazilian receipts
+    function extractMerchantFromOCRText(text, origem) {
+      const rawLines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const normLines = rawLines.map(l => normalizeText(l));
+
+      // 1) Anchor: In iFood "Detalhes do pedido", the store name appears right BEFORE "Ver cardápio" / "Pedido nº" / "Pedido concluído"
+      const afterStoreAnchorIdx = normLines.findIndex(l =>
+        /ver\s+(cardapio|loja)|pedido\s+(n[º°o\.]?|#|concluido|entregue|realizado)/.test(l)
+      );
+      if (afterStoreAnchorIdx > 0) {
+        for (let i = afterStoreAnchorIdx - 1; i >= Math.max(0, afterStoreAnchorIdx - 3); i--) {
+          if (!isIgnoredMerchantLine(rawLines[i])) {
+            return cleanMerchantLine(rawLines[i]).slice(0, 60);
+          }
+        }
+      }
+
+      // 2) Anchor: Look immediately AFTER "Detalhes do pedido" / "Resumo do pedido"
+      const headerIdx = normLines.findIndex(l => /detalhes?\s+do\s+pedido|resumo\s+do\s+pedido/.test(l));
+      if (headerIdx >= 0) {
+        for (let i = headerIdx + 1; i < Math.min(rawLines.length, headerIdx + 6); i++) {
+          if (!isIgnoredMerchantLine(rawLines[i])) {
+            return cleanMerchantLine(rawLines[i]).slice(0, 60);
+          }
+        }
+      }
+
+      // 3) Fallback: First clean non-ignored line in the document
+      for (const line of rawLines) {
+        if (!isIgnoredMerchantLine(line)) {
+          return cleanMerchantLine(line).slice(0, 60);
+        }
+      }
+
+      return origem === 'Print iFood / App' ? 'Pedido iFood' : 'Estabelecimento';
     }
 
     // Pre-process image for Tesseract OCR (auto-invert dark screenshots like iFood dark mode + boost contrast)
@@ -3532,7 +3620,8 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
 
         let valor = null;
         const flatText = text.replace(/\r?\n/g, ' ');
-        const totalRegex = /(?:total(?:\s+a\s+pagar|\s+geral|\s+pago|\s+com\s+entrega|\s+do\s+pedido)?|valor\s+(?:total|a\s+pagar|pago)|pago\s+(?:no|pelo)\s+app)[^\d]{0,28}(?:R\$\s*)?(\d{1,4}[.,]\d{2})/gi;
+        // Use word boundary so "Subtotal" is never mistaken for "Total"
+        const totalRegex = /(?:\btotal(?:\s+a\s+pagar|\s+geral|\s+pago|\s+com\s+entrega|\s+do\s+pedido)?|\bvalor\s+(?:total|a\s+pagar|pago)|\bpago\s+(?:no|pelo)\s+app)[^\d]{0,28}(?:R\$\s*)?(\d{1,4}[.,]\d{2})/gi;
         let match;
         const totalCandidates = [];
         while ((match = totalRegex.exec(flatText)) !== null) {
@@ -3558,7 +3647,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         const lower = text.toLowerCase();
         let categoria = 'Outros';
         let origem = 'Nota Fiscal / Cupom';
-        if (/ifood|rappi|uber\s*eats|99food|entrega|taxa de entrega|pedido/.test(lower)) {
+        if (/ifood|rappi|uber\s*eats|99food|entrega|taxa de entrega|detalhes do pedido|ver card[aá]pio/.test(lower)) {
           categoria = 'Alimentação';
           origem = 'Print iFood / App';
         } else if (/posto|gasolina|etanol|diesel|combust|abastec|litros|shell|ipiranga|petrobras|br\s/.test(lower)) {
@@ -3573,8 +3662,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           categoria = 'Alimentação';
         }
 
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length >= 3 && !/^\d+[\d\s.,:/-]*$/.test(l));
-        const estabelecimento = lines[0] ? lines[0].slice(0, 60) : (origem === 'Print iFood / App' ? 'Pedido iFood' : 'Estabelecimento');
+        const estabelecimento = extractMerchantFromOCRText(text, origem);
 
         return {
           valor,

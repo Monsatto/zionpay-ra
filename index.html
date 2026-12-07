@@ -150,7 +150,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Sincronizando...</span>
           </span>
-          <span class="font-mono text-[10px] opacity-75">v2.4 RA</span>
+          <span class="font-mono text-[10px] opacity-75">v2.5 RA</span>
         </div>
       </div>
     </aside>
@@ -439,6 +439,22 @@
         <form id="expense-form" onsubmit="saveExpenseForm(event, false)" class="flex-1 p-5 overflow-y-auto space-y-4">
           <input type="hidden" id="exp-id" />
 
+          <!-- Duplicate File Warning Banner (Zero-Token Pre-Check) -->
+          <div id="duplicate-warning-banner" class="hidden rounded-xl p-3.5 bg-amber-500/15 border-2 border-amber-500/60 text-xs space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <i data-lucide="copy-check" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+              <div class="space-y-0.5">
+                <div class="font-bold text-amber-600 dark:text-amber-400">Arquivo já adicionado ao projeto!</div>
+                <div id="duplicate-warning-detail" class="text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">A análise por IA/OCR foi pausada automaticamente para não gastar tokens.</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-0.5">
+              <button type="button" id="btn-open-existing-dup" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-black font-bold text-[11px]">Abrir nota já salva</button>
+              <button type="button" onclick="forceAnalyzeDuplicate()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#14161A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold">Ignorar aviso e analisar com IA</button>
+            </div>
+          </div>
+
           <!-- Receipt Dropzone (Compact when image attached) -->
           <div id="receipt-dropzone" class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#1E2128]/70 p-4 text-center transition-colors hover:border-[#FFBE00]">
             <div id="receipt-empty-state" class="space-y-2 py-1">
@@ -585,6 +601,7 @@
           <span id="batch-progress-text" class="text-xs font-medium text-slate-500 dark:text-slate-400">Aguardando arquivos...</span>
         </div>
 
+        <div id="batch-duplicates-box" class="hidden"></div>
         <div id="batch-items-list" class="space-y-2.5"></div>
       </div>
 
@@ -829,11 +846,13 @@
       tempClientLogo: null,
       tempReceiptImage: null,
       tempReceiptImageHD: null,
+      tempReceiptMeta: null,
       tempOcrRawText: '',
       sideViewerZoom: 1,
       sideViewerRotate: 0,
       preferNoDate: false,
       batchQueue: [],
+      batchDuplicates: [],
       lightboxZoom: 1,
       lightboxRotate: 0,
       calc: {
@@ -1688,6 +1707,7 @@
                         <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                           <span>${formatDateBR(e.date)}</span>
                           ${e.source ? `<span>• ${escapeHTML(e.source)}</span>` : ''}
+                          ${e.fileName ? `<span class="font-mono text-[11px] opacity-80" title="Arquivo original">• 📎 ${escapeHTML(e.fileName)}</span>` : ''}
                           ${e.fuelLiters ? `<span>• ${e.fuelLiters}L</span>` : ''}
                           ${e.fuelKm ? `<span>• ${e.fuelKm} km</span>` : ''}
                         </div>
@@ -2419,6 +2439,22 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
               resolve(null);
             };
             img.src = url;
+          });
+          if (pngDataUrl) {
+            const replacement = document.createElement('img');
+            replacement.src = pngDataUrl;
+            replacement.style.width = `${w}px`;
+            replacement.style.height = `${h}px`;
+            replacement.style.display = 'block';
+            replacement.alt = svg.getAttribute('aria-label') || 'Zion Logtec';
+            svg.replaceWith(replacement);
+          }
+        } catch (err) {
+          console.warn('Falha ao rasterizar SVG para PDF:', err);
+        }
+      }
+    }
+
     // Direct PDF generation & download via html2pdf.js (eliminates scroll & horizontal shift bugs)
     window.downloadOfficialPDF = async function() {
       const project = getActiveProject();
@@ -2675,9 +2711,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
                   <span class="w-2.5 h-2.5 rounded-full ${savedGroqKey ? 'bg-emerald-500' : 'bg-sky-400'}"></span>
                   2. Groq Vision (Llama 4 Scout — ~1.000 notas/dia GRÁTIS, sem cartão)
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-400">v2.4 • Recomendado</span>
-              </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-400">Recomendado como Backup/Principal</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-400">v2.5 • Recomendado</span>
               </div>
               <div class="flex flex-col sm:flex-row gap-2">
                 <input type="password" id="set-groq-key" value="${escapeHTML(savedGroqKey)}" placeholder="Cole sua chave gratuita Groq (gsk_...)" class="flex-1 rounded-xl bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
@@ -3381,12 +3415,15 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       form.reset();
       state.tempReceiptImage = null;
       state.tempReceiptImageHD = null;
+      state.tempReceiptMeta = null;
       state.tempOcrRawText = '';
       state.sideViewerZoom = 1;
       state.sideViewerRotate = 0;
       document.getElementById('ai-filled-badge').classList.add('hidden');
       document.getElementById('ocr-raw-text-box').classList.add('hidden');
       document.getElementById('btn-toggle-ocr-raw').classList.add('hidden');
+      const dupBanner = document.getElementById('duplicate-warning-banner');
+      if (dupBanner) dupBanner.classList.add('hidden');
       const hintEl = document.getElementById('ocr-gemini-hint');
       if (hintEl) hintEl.classList.add('hidden');
 
@@ -3412,6 +3449,12 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         document.getElementById('exp-notes').value = exp.notes || '';
         state.tempReceiptImage = exp.imageData || null;
         state.tempReceiptImageHD = exp.imageData || null;
+        state.tempReceiptMeta = {
+          fileName: exp.fileName || null,
+          fileSize: exp.fileSize || null,
+          fileHash: exp.fileHash || null,
+          visualHash: exp.visualHash || null
+        };
       } else {
         document.getElementById('expense-modal-title').textContent = 'Lançar Nota / Comprovante';
         document.getElementById('exp-id').value = '';
@@ -3477,16 +3520,191 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       box.classList.toggle('hidden');
     };
 
+    // ==================== ZERO-TOKEN DUPLICATE RECEIPT DETECTION ENGINE ====================
+    const visualHashCache = new Map();
+
+    function normalizeFileName(name) {
+      return String(name || '').trim().toLowerCase();
+    }
+
+    function isGenericPastedFileName(name) {
+      const n = normalizeFileName(name);
+      return !n || /^(image|screenshot|captura|blob|pasted)\.(png|jpe?g|webp)$/i.test(n);
+    }
+
+    async function computeFileHash(file) {
+      try {
+        if (window.crypto?.subtle && file?.arrayBuffer) {
+          const buf = await file.arrayBuffer();
+          const digest = await crypto.subtle.digest('SHA-256', buf);
+          return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+        }
+      } catch {}
+      return `${normalizeFileName(file?.name)}_${file?.size || 0}_${file?.lastModified || 0}`;
+    }
+
+    // Fast 64-bit perceptual difference hash (dHash) — runs locally in ~5ms (0 tokens)
+    function computeVisualHash(dataUrl) {
+      return new Promise((resolve) => {
+        if (!dataUrl) return resolve('');
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 9;
+            canvas.height = 8;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 9, 8);
+            const d = ctx.getImageData(0, 0, 9, 8).data;
+            let bits = '';
+            for (let y = 0; y < 8; y++) {
+              for (let x = 0; x < 8; x++) {
+                const idxL = (y * 9 + x) * 4;
+                const idxR = (y * 9 + x + 1) * 4;
+                const lumL = 0.299 * d[idxL] + 0.587 * d[idxL + 1] + 0.114 * d[idxL + 2];
+                const lumR = 0.299 * d[idxR] + 0.587 * d[idxR + 1] + 0.114 * d[idxR + 2];
+                bits += lumL > lumR ? '1' : '0';
+              }
+            }
+            let hex = '';
+            for (let i = 0; i < 64; i += 4) {
+              hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+            }
+            resolve(hex);
+          } catch {
+            resolve('');
+          }
+        };
+        img.onerror = () => resolve('');
+        img.src = dataUrl;
+      });
+    }
+
+    function hammingDistanceHex(h1, h2) {
+      if (!h1 || !h2 || h1.length !== h2.length) return 999;
+      let dist = 0;
+      for (let i = 0; i < h1.length; i++) {
+        let xor = parseInt(h1[i], 16) ^ parseInt(h2[i], 16);
+        while (xor) {
+          dist += xor & 1;
+          xor >>= 1;
+        }
+      }
+      return dist;
+    }
+
+    async function getExpenseVisualHash(exp) {
+      if (exp.visualHash) return exp.visualHash;
+      if (!exp.imageData) return '';
+      if (visualHashCache.has(exp.id)) return visualHashCache.get(exp.id);
+      const vh = await computeVisualHash(exp.imageData);
+      visualHashCache.set(exp.id, vh);
+      return vh;
+    }
+
+    /**
+     * Checks if a file is already in the active project (or optional extra list) BEFORE calling any AI.
+     * Matches by: 1) filename, 2) SHA-256 file hash, 3) exact imageData or perceptual visualHash (catches older saved notes too!).
+     */
+    async function findDuplicateExpense(file, lightDataUrl = null, excludeExpenseId = null, extraItems = []) {
+      const fName = file?.name || '';
+      const normName = normalizeFileName(fName);
+      const genericName = isGenericPastedFileName(fName);
+      const candidates = [
+        ...state.expenses.filter(e => e.id !== excludeExpenseId).map(e => ({ source: 'project', item: e })),
+        ...extraItems.map(it => ({ source: 'batch', item: it }))
+      ];
+
+      // 1) Instant check by fileName (no image decoding needed!)
+      if (!genericName) {
+        for (const c of candidates) {
+          if (c.item.fileName && normalizeFileName(c.item.fileName) === normName) {
+            return { reason: 'nome do arquivo', ...c };
+          }
+        }
+      }
+
+      // 2) Exact byte hash check (catches renamed duplicates)
+      const fileHash = file ? await computeFileHash(file) : null;
+      if (fileHash) {
+        for (const c of candidates) {
+          if (c.item.fileHash && c.item.fileHash === fileHash) {
+            return { reason: 'arquivo idêntico', fileHash, ...c };
+          }
+        }
+      }
+
+      // 3) Image / visual fingerprint check (also catches notes imported BEFORE this update!)
+      if (lightDataUrl) {
+        const vHash = await computeVisualHash(lightDataUrl);
+        for (const c of candidates) {
+          if (c.item.imageData && c.item.imageData === lightDataUrl) {
+            return { reason: 'imagem idêntica já salva', fileHash, visualHash: vHash, ...c };
+          }
+          if (vHash && c.item.imageData) {
+            const existingVHash = c.source === 'project'
+              ? await getExpenseVisualHash(c.item)
+              : (c.item.visualHash || await computeVisualHash(c.item.imageData));
+            if (existingVHash && hammingDistanceHex(vHash, existingVHash) <= 1) {
+              return { reason: 'mesma foto/print já incluso', fileHash, visualHash: vHash, ...c };
+            }
+          }
+        }
+        return { match: null, fileHash, visualHash: vHash };
+      }
+
+      return { match: null, fileHash, visualHash: '' };
+    }
+
+    window.forceAnalyzeDuplicate = async function() {
+      const banner = document.getElementById('duplicate-warning-banner');
+      if (banner) banner.classList.add('hidden');
+      await analyzeReceiptHybrid();
+    };
+
     async function processSelectedImageFile(file) {
+      const editingId = document.getElementById('exp-id')?.value || null;
+      const dupBanner = document.getElementById('duplicate-warning-banner');
+      if (dupBanner) dupBanner.classList.add('hidden');
+
       const [hdDataUrl, lightDataUrl] = await Promise.all([
         compressImage(file, 1600, 0.90),
         compressImage(file, 1000, 0.72)
       ]);
+
+      // Zero-token duplicate pre-check BEFORE invoking AI/OCR
+      const dupCheck = await findDuplicateExpense(file, lightDataUrl, editingId);
+      const fileHash = dupCheck?.fileHash || await computeFileHash(file);
+      const visualHash = dupCheck?.visualHash || await computeVisualHash(lightDataUrl);
+
       state.tempReceiptImageHD = hdDataUrl;
       state.tempReceiptImage = lightDataUrl;
+      state.tempReceiptMeta = {
+        fileName: !isGenericPastedFileName(file.name) ? file.name : null,
+        fileSize: file.size || null,
+        fileHash,
+        visualHash
+      };
       state.sideViewerZoom = 1;
       state.sideViewerRotate = 0;
       updateReceiptPreviewUI();
+
+      if (dupCheck && dupCheck.item) {
+        const existing = dupCheck.item;
+        const detailEl = document.getElementById('duplicate-warning-detail');
+        const openBtn = document.getElementById('btn-open-existing-dup');
+        if (detailEl) {
+          detailEl.innerHTML = `O arquivo <b>${escapeHTML(file.name || 'imagem')}</b> (${escapeHTML(dupCheck.reason)}) já está cadastrado como <b>${escapeHTML(existing.merchant || 'Comprovante')}</b> — <b>${formatBRL(existing.amount)}</b> (${formatDateBR(existing.date)}).`;
+        }
+        if (openBtn) {
+          openBtn.onclick = () => openExpenseModal(existing.id);
+        }
+        if (dupBanner) dupBanner.classList.remove('hidden');
+        showToast('Arquivo já adicionado ao projeto! Análise de IA ignorada (0 tokens).', 'warning');
+        lucide.createIcons();
+        return;
+      }
+
       await analyzeReceiptHybrid();
     }
 
@@ -3500,7 +3718,10 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
     window.removeReceiptImage = function() {
       state.tempReceiptImage = null;
       state.tempReceiptImageHD = null;
+      state.tempReceiptMeta = null;
       state.tempOcrRawText = '';
+      const dupBanner = document.getElementById('duplicate-warning-banner');
+      if (dupBanner) dupBanner.classList.add('hidden');
       updateReceiptPreviewUI();
     };
 
@@ -4136,6 +4357,10 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         excessStatus: document.getElementById('exp-excess-status').value,
         notes: document.getElementById('exp-notes').value.trim(),
         imageData: state.tempReceiptImage,
+        fileName: state.tempReceiptMeta?.fileName || null,
+        fileSize: state.tempReceiptMeta?.fileSize || null,
+        fileHash: state.tempReceiptMeta?.fileHash || null,
+        visualHash: state.tempReceiptMeta?.visualHash || null,
         createdAt: Date.now()
       };
 
@@ -4166,6 +4391,9 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         return;
       }
       state.batchQueue = [];
+      state.batchDuplicates = [];
+      const prog = document.getElementById('batch-progress-text');
+      if (prog) prog.textContent = 'Aguardando arquivos...';
       renderBatchQueue();
       document.getElementById('batch-modal').classList.remove('hidden');
       lucide.createIcons();
@@ -4176,14 +4404,60 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       if (files.length === 0) return;
 
       const prog = document.getElementById('batch-progress-text');
+      let skippedCount = 0;
+      const toProcess = [];
+
+      // PHASE 1: Instant zero-token duplicate scan across ALL selected files before calling AI!
+      prog.textContent = `Verificando duplicados em ${files.length} arquivo(s) (0 tokens)...`;
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
+
+        // Fast check by filename/hash BEFORE compressing
+        const fastDup = await findDuplicateExpense(file, null, null, state.batchQueue);
+        if (fastDup && fastDup.item) {
+          skippedCount++;
+          state.batchDuplicates.push({
+            dupId: uid(),
+            file,
+            fileName: file.name,
+            reason: fastDup.reason,
+            matchedLabel: fastDup.source === 'project'
+              ? `${fastDup.item.merchant || 'Nota'} • ${formatBRL(fastDup.item.amount)} (${formatDateBR(fastDup.item.date)})`
+              : 'Já está na fila acima'
+          });
+          continue;
+        }
+
         const [hd, light] = await Promise.all([compressImage(file, 1600, 0.90), compressImage(file, 1000, 0.72)]);
+        // Visual check catches notes saved BEFORE this update (without fileName)!
+        const deepDup = await findDuplicateExpense(file, light, null, state.batchQueue);
+        if (deepDup && deepDup.item) {
+          skippedCount++;
+          state.batchDuplicates.push({
+            dupId: uid(),
+            file,
+            hd,
+            light,
+            fileName: file.name,
+            reason: deepDup.reason,
+            matchedLabel: deepDup.source === 'project'
+              ? `${deepDup.item.merchant || 'Nota'} • ${formatBRL(deepDup.item.amount)} (${formatDateBR(deepDup.item.date)})`
+              : 'Já está na fila acima'
+          });
+          continue;
+        }
+
+        const fileHash = deepDup?.fileHash || await computeFileHash(file);
+        const visualHash = deepDup?.visualHash || await computeVisualHash(light);
         const item = {
           tempId: uid(),
-          status: 'Lendo...',
+          status: 'Aguardando IA...',
           imageData: light,
           imageHD: hd,
+          fileName: !isGenericPastedFileName(file.name) ? file.name : null,
+          fileSize: file.size || null,
+          fileHash,
+          visualHash,
           amount: '',
           date: state.preferNoDate ? '' : new Date().toISOString().split('T')[0],
           merchant: file.name.replace(/\.[^.]+$/, ''),
@@ -4192,10 +4466,30 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           engine: ''
         };
         state.batchQueue.push(item);
-        renderBatchQueue();
+        toProcess.push(item);
+      }
 
-        prog.textContent = `Processando nota ${i + 1} de ${files.length}...`;
-        const parsed = await extractReceiptDataHybrid(hd);
+      renderBatchQueue();
+
+      if (toProcess.length === 0) {
+        prog.textContent = `Todos os ${skippedCount} arquivo(s) já estavam no projeto (0 tokens gastos).`;
+        showToast(`${skippedCount} arquivo(s) já adicionado(s) ao projeto — nenhuma chamada de IA foi gasta!`, 'info');
+        e.target.value = '';
+        return;
+      }
+
+      if (skippedCount > 0) {
+        showToast(`${skippedCount} já estavam no projeto (ignorados). Lendo apenas as ${toProcess.length} nota(s) nova(s)!`, 'info');
+      }
+
+      // PHASE 2: Run AI/OCR ONLY on brand-new receipts
+      for (let i = 0; i < toProcess.length; i++) {
+        const item = toProcess[i];
+        item.status = 'Lendo...';
+        renderBatchQueue();
+        prog.textContent = `Processando nova nota ${i + 1} de ${toProcess.length}${skippedCount ? ` (${skippedCount} já inclusas ignoradas)` : ''}...`;
+
+        const parsed = await extractReceiptDataHybrid(item.imageHD);
         if (parsed && (parsed.valor || parsed.estabelecimento)) {
           if (parsed.valor) item.amount = Number(parsed.valor).toFixed(2);
           if (parsed.data && !state.preferNoDate) item.date = parsed.data;
@@ -4203,55 +4497,134 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           if (parsed.categoria) item.category = parsed.categoria;
           if (parsed.tipoRefeicao) item.mealType = parsed.tipoRefeicao;
           item.engine = parsed.engine;
-          item.status = 'Pronto';
+          item.status = parsed.valor ? 'Pronto' : 'Sem Valor';
         } else {
           item.status = 'Revisar';
         }
         renderBatchQueue();
         // Gentle pause between batch requests to respect free-tier RPM limits
-        if (i < files.length - 1) {
+        if (i < toProcess.length - 1) {
           await new Promise(r => setTimeout(r, 1200));
         }
       }
-      prog.textContent = `Concluído: ${files.length} nota(s) processada(s).`;
+
+      const missingVal = toProcess.filter(it => !(Number(it.amount) > 0)).length;
+      prog.textContent = `Concluído: ${toProcess.length} nova(s) processada(s)${skippedCount ? ` • ${skippedCount} duplicada(s) ignorada(s)` : ''}${missingVal ? ` • ${missingVal} precisa(m) de valor` : ''}.`;
       e.target.value = '';
+    };
+
+    window.forceIncludeBatchDuplicate = async function(dupId) {
+      const idx = state.batchDuplicates.findIndex(d => d.dupId === dupId);
+      if (idx < 0) return;
+      const dup = state.batchDuplicates.splice(idx, 1)[0];
+      const hd = dup.hd || await compressImage(dup.file, 1600, 0.90);
+      const light = dup.light || await compressImage(dup.file, 1000, 0.72);
+      const item = {
+        tempId: uid(),
+        status: 'Lendo...',
+        imageData: light,
+        imageHD: hd,
+        fileName: dup.fileName || null,
+        fileSize: dup.file?.size || null,
+        fileHash: await computeFileHash(dup.file),
+        visualHash: await computeVisualHash(light),
+        amount: '',
+        date: state.preferNoDate ? '' : new Date().toISOString().split('T')[0],
+        merchant: (dup.fileName || 'Comprovante').replace(/\.[^.]+$/, ''),
+        category: 'Alimentação',
+        mealType: 'Almoço',
+        engine: ''
+      };
+      state.batchQueue.push(item);
+      renderBatchQueue();
+      const parsed = await extractReceiptDataHybrid(hd);
+      if (parsed && (parsed.valor || parsed.estabelecimento)) {
+        if (parsed.valor) item.amount = Number(parsed.valor).toFixed(2);
+        if (parsed.data && !state.preferNoDate) item.date = parsed.data;
+        if (parsed.estabelecimento) item.merchant = parsed.estabelecimento;
+        if (parsed.categoria) item.category = parsed.categoria;
+        if (parsed.tipoRefeicao) item.mealType = parsed.tipoRefeicao;
+        item.engine = parsed.engine;
+        item.status = parsed.valor ? 'Pronto' : 'Sem Valor';
+      } else {
+        item.status = 'Revisar';
+      }
+      renderBatchQueue();
     };
 
     function renderBatchQueue() {
       const list = document.getElementById('batch-items-list');
+      const dupBox = document.getElementById('batch-duplicates-box');
       const summary = document.getElementById('batch-count-summary');
       if (!list) return;
-      summary.textContent = `${state.batchQueue.length} nota(s) na fila`;
+
+      const missingCount = state.batchQueue.filter(it => !(Number(it.amount) > 0)).length;
+      summary.textContent = `${state.batchQueue.length} nova(s) na fila${missingCount ? ` (${missingCount} sem valor)` : ''}${state.batchDuplicates.length ? ` • ${state.batchDuplicates.length} já inclusa(s)` : ''}`;
       document.getElementById('btn-save-batch').disabled = state.batchQueue.length === 0;
 
+      if (dupBox) {
+        if (state.batchDuplicates.length > 0) {
+          dupBox.classList.remove('hidden');
+          dupBox.innerHTML = `
+            <details class="rounded-xl bg-amber-500/10 border border-amber-500/40 p-3 text-xs">
+              <summary class="cursor-pointer font-bold text-amber-600 dark:text-amber-400 flex items-center justify-between select-none">
+                <span>⏭️ ${state.batchDuplicates.length} arquivo(s) já adicionado(s) ao projeto — ignorados (0 tokens gastos)</span>
+                <span class="text-[10px] underline">Ver lista</span>
+              </summary>
+              <div class="mt-2.5 space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                ${state.batchDuplicates.map(d => `
+                  <div class="flex flex-wrap items-center justify-between gap-2 bg-white/70 dark:bg-[#14161A]/80 rounded-lg px-2.5 py-1.5 border border-amber-500/20">
+                    <div class="min-w-0">
+                      <span class="font-mono font-semibold text-[11px]">📎 ${escapeHTML(d.fileName)}</span>
+                      <span class="text-[10px] text-slate-500 dark:text-slate-400 ml-1.5">(${escapeHTML(d.reason)} → ${escapeHTML(d.matchedLabel)})</span>
+                    </div>
+                    <button type="button" onclick="forceIncludeBatchDuplicate('${d.dupId}')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 hover:bg-[#FFBE00] hover:text-black text-[10px] font-semibold shrink-0">Forçar leitura</button>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        } else {
+          dupBox.classList.add('hidden');
+          dupBox.innerHTML = '';
+        }
+      }
+
       if (state.batchQueue.length === 0) {
-        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Selecione várias fotos ou prints acima para iniciar o processamento automático.</div>`;
+        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">${state.batchDuplicates.length > 0 ? 'Nenhuma nota nova para importar — todos os arquivos selecionados já constam no projeto.' : 'Selecione várias fotos ou prints acima para iniciar o processamento automático.'}</div>`;
+        lucide.createIcons();
         return;
       }
 
-      list.innerHTML = state.batchQueue.map((item, idx) => `
-        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <img src="${item.imageData}" onclick="openBatchLightbox('${item.tempId}', ${idx + 1})" class="w-16 h-16 object-cover rounded-lg border border-slate-300 dark:border-slate-600 cursor-zoom-in shrink-0" />
-          <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
-            <input type="text" value="${escapeHTML(item.merchant)}" oninput="updateBatchItem('${item.tempId}', 'merchant', this.value)" placeholder="Estabelecimento" class="col-span-2 sm:col-span-1 rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs" />
-            <input type="number" step="0.01" value="${item.amount}" oninput="updateBatchItem('${item.tempId}', 'amount', this.value)" placeholder="Valor R$" class="rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold" />
-            <select onchange="updateBatchItem('${item.tempId}', 'category', this.value)" class="rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs">
-              ${CATEGORIES.map(c => `<option value="${c}" ${c === item.category ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
-            <input type="date" value="${item.date}" onchange="updateBatchItem('${item.tempId}', 'date', this.value)" class="rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs" />
+      list.innerHTML = state.batchQueue.map((item, idx) => {
+        const needsValue = !(Number(item.amount) > 0) && item.status !== 'Lendo...' && item.status !== 'Aguardando IA...';
+        return `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E2128] border ${needsValue ? 'border-red-500/60 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-slate-700/80'} flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <img src="${item.imageData}" onclick="openBatchLightbox('${item.tempId}', ${idx + 1})" class="w-16 h-16 object-cover rounded-lg border border-slate-300 dark:border-slate-600 cursor-zoom-in shrink-0" title="Clique para ampliar a nota" />
+          <div class="flex-1 space-y-1.5 w-full">
+            ${item.fileName ? `<div class="text-[10px] font-mono text-slate-400 truncate">📎 ${escapeHTML(item.fileName)}</div>` : ''}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+              <input type="text" value="${escapeHTML(item.merchant)}" oninput="updateBatchItem('${item.tempId}', 'merchant', this.value)" placeholder="Estabelecimento" class="col-span-2 sm:col-span-1 rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs" />
+              <input type="number" step="0.01" value="${item.amount}" oninput="updateBatchItem('${item.tempId}', 'amount', this.value)" placeholder="Valor R$ *" class="rounded-lg bg-white dark:bg-[#14161A] border ${needsValue ? 'border-red-500 text-red-500' : 'border-slate-200 dark:border-slate-700'} px-2.5 py-1.5 text-xs font-bold" />
+              <select onchange="updateBatchItem('${item.tempId}', 'category', this.value)" class="rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs">
+                ${CATEGORIES.map(c => `<option value="${c}" ${c === item.category ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+              <input type="date" value="${item.date}" onchange="updateBatchItem('${item.tempId}', 'date', this.value)" class="rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs" />
+            </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.status === 'Pronto' ? 'bg-emerald-500/15 text-emerald-500' : item.status === 'Lendo...' ? 'bg-[#FFBE00]/15 text-[#FFBE00]' : 'bg-amber-500/15 text-amber-500'}">${item.engine || item.status}</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.status === 'Pronto' ? 'bg-emerald-500/15 text-emerald-500' : (item.status === 'Lendo...' || item.status === 'Aguardando IA...') ? 'bg-[#FFBE00]/15 text-[#FFBE00]' : 'bg-red-500/15 text-red-500'}">${needsValue ? 'Preencher Valor' : (item.engine || item.status)}</span>
             <button type="button" onclick="removeBatchItem('${item.tempId}')" class="p-1 text-red-500 hover:bg-red-500/10 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
       lucide.createIcons();
     }
 
     window.openBatchLightbox = function(tempId, num) {
       const it = state.batchQueue.find(x => x.tempId === tempId);
-      if (it) openLightboxWithSrc(it.imageHD || it.imageData, `Nota em Lote #${num}`);
+      if (it) openLightboxWithSrc(it.imageHD || it.imageData, `Nota em Lote #${num}${it.fileName ? ` • ${it.fileName}` : ''}`);
     };
     window.updateBatchItem = function(tempId, field, val) {
       const it = state.batchQueue.find(x => x.tempId === tempId);
@@ -4265,9 +4638,15 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       const project = getActiveProject();
       if (!project || state.batchQueue.length === 0) return;
       let saved = 0;
+      const remaining = [];
+
       for (const it of state.batchQueue) {
         const amt = Number(it.amount || 0);
-        if (amt <= 0) continue;
+        if (amt <= 0) {
+          it.status = 'Sem Valor';
+          remaining.push(it);
+          continue;
+        }
         await persistExpense(project.id, {
           id: uid(),
           category: it.category,
@@ -4279,12 +4658,23 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           excessStatus: 'Pendente de Análise',
           notes: '',
           imageData: it.imageData,
+          fileName: it.fileName || null,
+          fileSize: it.fileSize || null,
+          fileHash: it.fileHash || null,
+          visualHash: it.visualHash || null,
           createdAt: Date.now() + saved
         });
         saved++;
       }
-      closeModal('batch-modal');
-      showToast(`${saved} nota(s) importada(s) para o projeto!`);
+
+      state.batchQueue = remaining;
+      if (remaining.length > 0) {
+        renderBatchQueue();
+        showToast(`${saved} nota(s) salva(s)! ${remaining.length} nota(s) sem valor ficaram na fila (clique na foto para ver e preencher).`, 'warning');
+      } else {
+        closeModal('batch-modal');
+        showToast(`${saved} nota(s) importada(s) para o projeto!`);
+      }
     };
 
     // ==================== LIGHTBOX ====================

@@ -2936,7 +2936,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       showToast(`Falha no Gemini: ${lastErr}`, 'error');
     };
 
-    window.testGroqApiKey = async function() {
+   window.testGroqApiKey = async function() {
       const inputVal = document.getElementById('set-groq-key')?.value?.trim();
       const key = inputVal || getSavedGroqApiKey();
       if (!key) {
@@ -2944,27 +2944,46 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         return;
       }
       setSavedGroqApiKey(key);
-      showToast('Testando conexão com Groq Vision (Llama 4)...', 'info');
+      showToast('Consultando modelos de visão ativos na sua conta Groq...', 'info');
+
       try {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${key}`
-          },
-          body: JSON.stringify({
-            model: 'meta-llama/llama-4-scout-17b-16e-instruct',
-            messages: [{ role: 'user', content: 'Responda apenas OK' }],
-            max_tokens: 10
-          })
-        });
-        if (res.ok) {
-          showToast('Groq Vision (Llama 4 Scout) aprovada! ~1.000 notas/dia grátis disponíveis.', 'success');
-          renderMain();
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          showToast(`Falha na Groq (${res.status}): ${errData?.error?.message || 'Verifique sua chave gsk_...'}`, 'error');
+        const resolved = await resolveGroqVisionModel(key, true);
+        if (!resolved.ok) {
+          showToast(resolved.error, resolved.noVisionModel ? 'warning' : 'error');
+          return;
         }
+
+        let lastErr = 'Não foi possível validar o modelo na conta.';
+        for (const model of resolved.candidates) {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${key}`
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{
+                role: 'user',
+                content: [{ type: 'text', text: 'Responda apenas OK' }]
+              }],
+              max_tokens: 10
+            })
+          });
+
+          if (res.ok) {
+            groqVisionModelCache.apiKey = key;
+            groqVisionModelCache.model = model;
+            showToast(`Conectado! Modelo ativo: ${model}`, 'success');
+            renderMain();
+            return;
+          }
+
+          const errData = await res.json().catch(() => ({}));
+          lastErr = `(${res.status}) ${errData?.error?.message || model}`;
+        }
+
+        showToast(`Falha na Groq: ${lastErr}`, 'error');
       } catch (err) {
         showToast('Erro de rede ao testar a API Groq.', 'error');
       }
@@ -4170,17 +4189,114 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       return { data: null, rateLimited: sawRateLimit };
     }
 
+    const groqVisionModelCache = {
+      apiKey: null,
+      model: null,
+      candidates: [],
+      allModels: []
+    };
+
+    async function resolveGroqVisionModel(apiKey, forceRefresh = false) {
+      const cleanKey = String(apiKey || '').trim();
+      if (!cleanKey) {
+        return { ok: false, error: 'Chave da API Groq não informada.' };
+      }
+
+      // Usa cache da sessão para evitar consultar /models a cada nota do lote
+      if (!forceRefresh && groqVisionModelCache.apiKey === cleanKey && groqVisionModelCache.model) {
+        return {
+          ok: true,
+          model: groqVisionModelCache.model,
+          candidates: groqVisionModelCache.candidates,
+          allModels: groqVisionModelCache.allModels
+        };
+      }
+
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${cleanKey}`
+          }
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          return {
+            ok: false,
+            status: res.status,
+            rateLimited: res.status === 429,
+            error: `Falha ao listar modelos na Groq (${res.status}): ${errData?.error?.message || 'Verifique sua chave gsk_...'}`
+          };
+        }
+
+        const json = await res.json();
+        const activeIds = (Array.isArray(json?.data) ? json.data : [])
+          .filter(m => m && typeof m.id === 'string' && m.active !== false)
+          .map(m => m.id);
+
+        const p1 = activeIds.filter(id => id.toLowerCase().includes('llama-4-scout'));
+        const p2 = activeIds.filter(id => id.toLowerCase().includes('llama-4-maverick'));
+        const p3 = activeIds.filter(id => /(vision|scout|maverick|multimodal|pixtral)/i.test(id));
+
+        const candidates = [...new Set([...p1, ...p2, ...p3])];
+
+        if (candidates.length === 0) {
+          groqVisionModelCache.apiKey = cleanKey;
+          groqVisionModelCache.model = null;
+          groqVisionModelCache.candidates = [];
+          groqVisionModelCache.allModels = activeIds;
+
+          const returnedList = activeIds.length > 0 ? activeIds.join(', ') : 'nenhum modelo ativo retornado';
+          console.warn('Groq /models sem modelo multimodal. Modelos retornados:', activeIds);
+          return {
+            ok: false,
+            noVisionModel: true,
+            allModels: activeIds,
+            error: `Nenhum modelo de visão/multimodal ativo encontrado nesta chave Groq. Modelos retornados em /models: ${returnedList}`
+          };
+        }
+
+        groqVisionModelCache.apiKey = cleanKey;
+        groqVisionModelCache.model = candidates[0];
+        groqVisionModelCache.candidates = candidates;
+        groqVisionModelCache.allModels = activeIds;
+
+        return {
+          ok: true,
+          model: candidates[0],
+          candidates,
+          allModels: activeIds
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          error: 'Erro de rede ao consultar modelos ativos na Groq.'
+        };
+      }
+    }
+
     async function tryGroqVision(base64Data, mimeType) {
       const groqKey = getSavedGroqApiKey();
       if (!groqKey) return { data: null, rateLimited: false };
 
-      const groqModels = [
-        'meta-llama/llama-4-scout-17b-16e-instruct',
-        'meta-llama/llama-4-maverick-17b-128e-instruct'
-      ];
+      let resolved = await resolveGroqVisionModel(groqKey, false);
+      if (!resolved.ok) {
+        if (resolved.noVisionModel) {
+          showToast(resolved.error, 'warning');
+        }
+        return { data: null, rateLimited: Boolean(resolved.rateLimited) };
+      }
+
+      const dataUrl = `data:${mimeType};base64,${base64Data}`;
+      const groqPrompt = `${RECEIPT_AI_PROMPT}\n\nIMPORTANTE: Retorne SOMENTE um único objeto JSON válido, sem texto adicional, sem comentários e sem blocos de código markdown.`;
 
       let sawRateLimit = false;
-      for (const model of groqModels) {
+      let triedCacheRefresh = false;
+      let modelsToTry = [...new Set([resolved.model, ...resolved.candidates])];
+
+      for (let i = 0; i < modelsToTry.length; i++) {
+        const model = modelsToTry[i];
         try {
           const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
@@ -4191,32 +4307,50 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
             body: JSON.stringify({
               model,
               temperature: 0.1,
-              max_tokens: 450,
-              response_format: { type: 'json_object' },
+              max_tokens: 500,
               messages: [{
                 role: 'user',
                 content: [
-                  { type: 'text', text: RECEIPT_AI_PROMPT },
-                  { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } }
+                  { type: 'text', text: groqPrompt },
+                  { type: 'image_url', image_url: { url: dataUrl } }
                 ]
               }]
             })
           });
+
           if (res.status === 429) {
             sawRateLimit = true;
             continue;
           }
+
+          // Se o modelo em cache ficou indisponível durante a sessão, renova a lista /models uma vez
+          if ((res.status === 404 || res.status === 400) && !triedCacheRefresh) {
+            triedCacheRefresh = true;
+            const refreshed = await resolveGroqVisionModel(groqKey, true);
+            if (refreshed.ok) {
+              const newModels = refreshed.candidates.filter(m => !modelsToTry.includes(m));
+              if (newModels.length > 0) modelsToTry.push(...newModels);
+            } else if (refreshed.noVisionModel) {
+              showToast(refreshed.error, 'warning');
+            }
+            continue;
+          }
+
           if (!res.ok) continue;
+
           const json = await res.json();
           const raw = json?.choices?.[0]?.message?.content || '';
           const parsed = parseReceiptAIJSON(raw);
           if (parsed) {
-            return { data: parsed, modelLabel: 'Llama 4' };
+            groqVisionModelCache.apiKey = groqKey;
+            groqVisionModelCache.model = model;
+            return { data: parsed, modelLabel: model };
           }
         } catch (err) {
-          // Try next Groq model or fallback
+          // Tenta o próximo modelo multimodal disponível ou cai no fallback
         }
       }
+
       return { data: null, rateLimited: sawRateLimit };
     }
 

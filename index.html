@@ -113,7 +113,7 @@
       <!-- Brand Header -->
       <div class="p-5 border-b border-slate-200 dark:border-zion-border flex items-center justify-between">
         <div id="sidebar-brand-logo" class="flex items-center gap-3"></div>
-        <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-zion-gold/15 text-amber-600 dark:text-zion-gold font-semibold">RA v2.7</span>
+        <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-zion-gold/15 text-amber-600 dark:text-zion-gold font-semibold">RA v2.6</span>
       </div>
 
       <!-- Active Project Switcher -->
@@ -161,10 +161,10 @@
         </button>
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <div id="sync-status-indicator" class="flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span>Inicializando IndexedDB...</span>
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span>Salvo localmente</span>
           </div>
-          <span class="font-mono font-semibold text-amber-500">v2.7 RA</span>
+          <span class="font-mono font-semibold text-amber-500">v2.6 RA</span>
         </div>
       </div>
     </aside>
@@ -413,12 +413,12 @@
                     <button type="button" onclick="adjustInlineZoom(0.25)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zion-surface" title="Aumentar Zoom">
                       <i data-lucide="zoom-in" class="w-4 h-4"></i>
                     </button>
-                    <button type="button" onclick="rotateInlineReceipt()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zion-surface" title="Girar 90° definitivamente (salva reta no PDF e IA)">
+                    <button type="button" onclick="rotateInlineReceipt()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zion-surface" title="Girar 90°">
                       <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                     </button>
                   </div>
                   <div class="flex items-center gap-1">
-                    <button type="button" onclick="openCurrentReceiptLightbox()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zion-gold text-black hover:bg-zion-goldHover transition">
+                    <button type="button" onclick="openLightbox(state.currentReceiptDataUrl, document.getElementById('exp-merchant').value || 'Comprovante')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zion-gold text-black hover:bg-zion-goldHover transition">
                       <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                       <span>Ampliar</span>
                     </button>
@@ -449,23 +449,20 @@
               </div>
             </div>
 
-            <!-- Duplicate / Anti-Glosa File Warning Banner (0 Tokens) -->
+            <!-- Duplicate File Warning Banner (0 Tokens) -->
             <div id="duplicate-warning-banner" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2">
-              <div id="duplicate-warning-header" class="flex items-start gap-2 text-amber-500 font-bold">
-                <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <div class="flex items-start gap-2 text-amber-500 font-bold">
+                <i data-lucide="copy-check" class="w-4 h-4 shrink-0 mt-0.5"></i>
                 <div>
-                  <p id="duplicate-warning-title">Arquivo já adicionado ao projeto! (0 tokens gastos)</p>
-                  <p id="duplicate-warning-detail" class="text-[11px] font-normal text-slate-600 dark:text-slate-300 mt-0.5"></p>
+                  <p>Arquivo já adicionado ao projeto! (0 tokens gastos)</p>
+                  <p id="duplicate-warning-detail" class="text-[11px] font-normal text-slate-300 mt-0.5"></p>
                 </div>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" id="duplicate-open-existing-btn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-black hover:bg-amber-400 transition">
                   Abrir nota já salva
                 </button>
-                <button type="button" id="duplicate-remove-photo-btn" onclick="clearReceiptImage()" class="hidden px-3 py-1.5 rounded-lg text-[11px] font-bold bg-red-600 text-white hover:bg-red-700 transition">
-                  Remover foto (Evitar Glosa)
-                </button>
-                <button type="button" onclick="forceAnalyzeCurrentReceipt()" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-zion-card hover:bg-slate-300 dark:hover:bg-zion-border transition">
+                <button type="button" onclick="forceAnalyzeCurrentReceipt()" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-zion-card hover:bg-slate-300 transition">
                   Ignorar aviso e analisar com IA
                 </button>
               </div>
@@ -563,7 +560,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold mb-1">Valor da Nota (R$) *</label>
-                <input type="number" step="0.01" min="0.01" id="exp-amount" required oninput="onExpenseFieldsRealtimeChange()" placeholder="0,00" class="w-full rounded-xl bg-slate-50 dark:bg-zion-surface border border-slate-200 dark:border-zion-border px-3.5 py-2.5 text-base font-mono font-bold text-amber-600 dark:text-zion-gold focus:outline-none focus:ring-2 focus:ring-zion-gold" />
+                <input type="number" step="0.01" min="0.01" id="exp-amount" required oninput="evaluateMealRealtimeFeedback()" placeholder="0,00" class="w-full rounded-xl bg-slate-50 dark:bg-zion-surface border border-slate-200 dark:border-zion-border px-3.5 py-2.5 text-base font-mono font-bold text-amber-600 dark:text-zion-gold focus:outline-none focus:ring-2 focus:ring-zion-gold" />
               </div>
 
               <div>
@@ -574,7 +571,7 @@
                     <span>Não informar data</span>
                   </label>
                 </div>
-                <input type="date" id="exp-date" onchange="onExpenseFieldsRealtimeChange()" class="w-full rounded-xl bg-slate-50 dark:bg-zion-surface border border-slate-200 dark:border-zion-border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zion-gold" />
+                <input type="date" id="exp-date" onchange="evaluateMealRealtimeFeedback()" class="w-full rounded-xl bg-slate-50 dark:bg-zion-surface border border-slate-200 dark:border-zion-border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zion-gold" />
               </div>
             </div>
 
@@ -590,9 +587,6 @@
               <textarea id="exp-notes" rows="2" placeholder="Use este campo caso ultrapasse o teto da refeição ou precise explicar alguma situação..." class="w-full rounded-xl bg-slate-50 dark:bg-zion-surface border border-slate-200 dark:border-zion-border px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zion-gold"></textarea>
             </div>
 
-            <!-- Semantic Duplicate Warning (Same Value + Date + Category) -->
-            <div id="semantic-duplicate-warning" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-300 leading-relaxed"></div>
-
             <!-- Submit Buttons -->
             <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-zion-border">
               <button type="button" onclick="closeExpenseModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-zion-surface dark:hover:bg-zion-border transition">Cancelar</button>
@@ -605,17 +599,17 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: IMPORTAÇÃO EM LOTE 2.0 (ANTI-DUPLICADOS & ANTI-GLOSA) ==================== -->
-  <div id="batch-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-4 flex items-center justify-center">
-    <div class="bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border rounded-2xl max-w-5xl w-full p-4 sm:p-6 shadow-2xl my-6">
+  <!-- ==================== MODAL: IMPORTAÇÃO EM LOTE (ANTI-DUPLICADOS) ==================== -->
+  <div id="batch-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm overflow-y-auto p-4 flex items-center justify-center">
+    <div class="bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border rounded-2xl max-w-4xl w-full p-6 shadow-2xl my-8">
       <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-zion-border">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-zion-gold/15 text-amber-600 dark:text-zion-gold flex items-center justify-center">
             <i data-lucide="layers" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-base sm:text-lg font-bold">Importação em Lote 2.0</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Anti-duplicidade intra-lote e trava anti-glosa entre viagens antes da IA (0 tokens gastos)</p>
+            <h3 class="text-lg font-bold">Importar Várias Notas de Uma Vez</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Arquivos já salvos no projeto são detectados automaticamente antes da IA (0 tokens gastos)</p>
           </div>
         </div>
         <button onclick="closeBatchModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-zion-surface">
@@ -623,57 +617,22 @@
         </button>
       </div>
 
-      <div class="mt-4 space-y-3.5">
-        <label class="block rounded-2xl border-2 border-dashed border-slate-300 dark:border-zion-border hover:border-zion-gold p-4 text-center cursor-pointer bg-slate-50 dark:bg-zion-surface transition">
-          <i data-lucide="upload-cloud" class="w-7 h-7 text-zion-gold mx-auto mb-1.5"></i>
+      <div class="mt-4 space-y-4">
+        <label class="block rounded-2xl border-2 border-dashed border-slate-300 dark:border-zion-border hover:border-zion-gold p-5 text-center cursor-pointer bg-slate-50 dark:bg-zion-surface transition">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-zion-gold mx-auto mb-2"></i>
           <p class="text-sm font-bold">Clique para selecionar várias fotos ou prints da pasta</p>
-          <p class="text-xs text-slate-500 mt-0.5">Cópias repetidas no lote ou já lançadas em qualquer viagem são bloqueadas antes da IA</p>
-          <input type="file" id="batch-file-input" accept="image/*" multiple onchange="handleBatchFilesUpload(event)" class="hidden" />
+          <p class="text-xs text-slate-500 mt-1">Pode selecionar toda a pasta — notas já lançadas serão ignoradas automaticamente</p>
+          <input type="file" accept="image/*" multiple onchange="handleBatchFilesUpload(event)" class="hidden" />
         </label>
 
-        <!-- Real-time Progress Bar + Pause/Stop Button -->
-        <div id="batch-progress-bar-wrap" class="hidden rounded-xl border border-zion-gold/40 bg-zion-gold/10 p-3 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="batch-progress-spinner" class="w-3.5 h-3.5 border-2 border-zion-gold border-t-transparent rounded-full animate-spin shrink-0"></span>
-              <span id="batch-progress-label" class="font-bold text-amber-600 dark:text-zion-gold truncate">Processando...</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="batch-progress-pct" class="font-mono text-[11px] font-bold">0%</span>
-              <button type="button" id="batch-pause-btn" onclick="togglePauseBatchProcessing()" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[11px] font-bold bg-red-600 hover:bg-red-700 text-white transition">
-                <i data-lucide="pause" class="w-3 h-3"></i>
-                <span>Pausar / Parar</span>
-              </button>
-            </div>
-          </div>
-          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-zion-surface overflow-hidden">
-            <div id="batch-progress-fill" class="h-full bg-zion-gold transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <!-- Quick Actions Toolbar (Lote 2.0) -->
-        <div id="batch-quick-toolbar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 dark:bg-zion-surface border border-slate-200 dark:border-zion-border px-3 py-2">
-          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Ações rápidas do lote:</span>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="markAllBatchNoDate()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-zion-card hover:bg-slate-200 dark:hover:bg-zion-border border border-slate-200 dark:border-zion-border transition">
-              <i data-lucide="calendar-off" class="w-3.5 h-3.5 text-amber-500"></i>
-              <span>Marcar todas sem data</span>
-            </button>
-            <button type="button" id="batch-reprocess-failed-btn" onclick="reprocessFailedBatchItems()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-zion-gold/15 text-amber-600 dark:text-zion-gold hover:bg-zion-gold/25 border border-zion-gold/30 transition">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-              <span id="batch-reprocess-failed-label">Reprocessar Falhas (0)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Skipped Duplicates & Anti-Glosa Summary (0 Tokens) -->
-        <details id="batch-duplicates-box" class="hidden rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs">
-          <summary id="batch-duplicates-summary" class="font-bold text-amber-600 dark:text-amber-400 cursor-pointer"></summary>
-          <ul id="batch-duplicates-list" class="mt-2 pt-2 border-t border-amber-500/20 space-y-1.5 text-[11px] text-slate-700 dark:text-slate-200 max-h-40 overflow-y-auto"></ul>
+        <!-- Skipped Duplicates Summary (0 Tokens) -->
+        <details id="batch-duplicates-box" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs">
+          <summary id="batch-duplicates-summary" class="font-bold text-emerald-500 cursor-pointer"></summary>
+          <ul id="batch-duplicates-list" class="mt-2 pt-2 border-t border-emerald-500/20 space-y-1 text-[11px] text-slate-300 max-h-36 overflow-y-auto font-mono"></ul>
         </details>
 
         <!-- Active Batch Queue -->
-        <div id="batch-queue-list" class="space-y-3 max-h-[48vh] overflow-y-auto pr-1"></div>
+        <div id="batch-queue-list" class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-zion-border">
           <div id="batch-footer-stats" class="text-xs text-slate-400"></div>
@@ -786,9 +745,6 @@
     const LOCAL_STORAGE_KEY = 'zionpay_ra_local_v1';
     const GEMINI_KEY_STORAGE = 'zionpay_gemini_api_key';
     const GROQ_KEY_STORAGE = 'zionpay_groq_api_key';
-    const IDB_NAME = 'zionpay_ra_idb';
-    const IDB_STORE = 'kv_store';
-    const IDB_VERSION = 1;
 
     const CATEGORIES = {
       food: { label: 'Alimentação', icon: '🍽️', color: '#FFBE00' },
@@ -858,15 +814,8 @@
       inlineZoom: 1,
       inlineRotation: 0,
       lastRawOcrText: '',
-      storageMode: 'localStorage',
-      idbAvailable: false,
-      idbSaveQueue: Promise.resolve(),
       batchQueue: [],
       batchDuplicates: [],
-      batchProcessing: false,
-      batchPaused: false,
-      batchProgress: { current: 0, total: 0, fileName: '' },
-      lastCalcSummaryText: '',
       charts: {}
     };
 
@@ -892,8 +841,7 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/"/g, '&quot;');
     }
 
     function getActiveProject() {
@@ -972,174 +920,44 @@
       if (mob) mob.innerHTML = getZionLogoSVG('sm');
     }
 
-    // ==================== INDEXEDDB + LOCALSTORAGE FALLBACK & FIREBASE SYNC ====================
-    function openZionIDB() {
-      return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') {
-          reject(new Error('IndexedDB indisponível neste navegador'));
-          return;
-        }
-        try {
-          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-          req.onupgradeneeded = (ev) => {
-            const db = ev.target.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) {
-              db.createObjectStore(IDB_STORE);
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error || new Error('Erro ao abrir IndexedDB'));
-        } catch (err) {
-          reject(err);
-        }
-      });
-    }
-
-    async function idbGet(key) {
-      const db = await openZionIDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const store = tx.objectStore(IDB_STORE);
-        const req = store.get(key);
-        req.onsuccess = () => {
-          db.close();
-          resolve(req.result);
-        };
-        req.onerror = () => {
-          db.close();
-          reject(req.error);
-        };
-      });
-    }
-
-    async function idbSet(key, value) {
-      const db = await openZionIDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        const store = tx.objectStore(IDB_STORE);
-        store.put(value, key);
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onerror = () => {
-          db.close();
-          reject(tx.error || new Error('Erro ao gravar no IndexedDB'));
-        };
-      });
-    }
-
-    function applyLoadedPayloadToState(parsed) {
-      if (!parsed || typeof parsed !== 'object') return;
-      if (Array.isArray(parsed.projects)) state.projects = parsed.projects;
-      const expMap = parsed.localExpensesByProject || parsed.expensesByProject;
-      if (expMap && typeof expMap === 'object') {
-        state.localExpensesByProject = expMap;
-      }
-      if (parsed.settings && typeof parsed.settings === 'object') {
-        state.settings = { ...state.settings, ...parsed.settings };
-      }
-      if (parsed.activeProjectId && state.projects.some(p => p.id === parsed.activeProjectId)) {
-        state.activeProjectId = parsed.activeProjectId;
-      } else if (state.projects.length > 0) {
-        state.activeProjectId = state.projects[0].id;
-      }
-      state.expenses = state.activeProjectId ? (state.localExpensesByProject[state.activeProjectId] || []) : [];
-    }
-
-    function updateLocalSyncIndicator() {
-      if (state.firebaseEnabled && state.user) {
-        setSyncStatus('cloud', 'Salvo na nuvem');
-      } else if (state.idbAvailable) {
-        setSyncStatus('indexeddb', 'Salvo em IndexedDB');
-      } else {
-        setSyncStatus('local', 'Salvo localmente (Fallback)');
-      }
-    }
-
-    async function loadLocalStore() {
+    // ==================== LOCAL PERSISTENCE & FIREBASE SYNC ====================
+    function loadLocalStore() {
       try {
-        const idbData = await idbGet(LOCAL_STORAGE_KEY);
-        state.idbAvailable = true;
-        state.storageMode = 'indexeddb';
-
-        if (idbData && typeof idbData === 'object') {
-          applyLoadedPayloadToState(idbData);
-          updateLocalSyncIndicator();
-          return;
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.projects)) state.projects = parsed.projects;
+        if (parsed.localExpensesByProject && typeof parsed.localExpensesByProject === 'object') {
+          state.localExpensesByProject = parsed.localExpensesByProject;
         }
-
-        // First launch migration: check existing localStorage data (zionpay_ra_local_v1)
-        const rawLS = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (rawLS) {
-          const parsedLS = JSON.parse(rawLS);
-          applyLoadedPayloadToState(parsedLS);
-          await idbSet(LOCAL_STORAGE_KEY, {
-            projects: state.projects,
-            activeProjectId: state.activeProjectId,
-            localExpensesByProject: state.localExpensesByProject,
-            settings: state.settings,
-            updatedAt: Date.now()
-          });
-          localStorage.setItem('zionpay_idb_migrated', '1');
-          try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch {}
-          showToast('Dados migrados automaticamente para IndexedDB (alta capacidade)!', 'success');
+        if (parsed.settings && typeof parsed.settings === 'object') {
+          state.settings = { ...state.settings, ...parsed.settings };
         }
-        updateLocalSyncIndicator();
-      } catch (idbErr) {
-        console.warn('IndexedDB bloqueado/indisponível — usando fallback localStorage:', idbErr.message);
-        state.idbAvailable = false;
-        state.storageMode = 'localStorage';
-        try {
-          const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-          if (raw) {
-            applyLoadedPayloadToState(JSON.parse(raw));
-          }
-        } catch (err) {
-          console.warn('Erro ao ler armazenamento local:', err);
+        if (parsed.activeProjectId && state.projects.some(p => p.id === parsed.activeProjectId)) {
+          state.activeProjectId = parsed.activeProjectId;
+        } else if (state.projects.length > 0) {
+          state.activeProjectId = state.projects[0].id;
         }
-        updateLocalSyncIndicator();
+        state.expenses = state.activeProjectId ? (state.localExpensesByProject[state.activeProjectId] || []) : [];
+      } catch (err) {
+        console.warn('Erro ao ler armazenamento local:', err);
       }
     }
 
     function saveLocalStore() {
-      const payload = {
-        projects: state.projects,
-        activeProjectId: state.activeProjectId,
-        localExpensesByProject: state.localExpensesByProject,
-        settings: state.settings,
-        updatedAt: Date.now()
-      };
-
-      if (state.idbAvailable) {
-        setSyncStatus('saving', 'Salvando...');
-        state.idbSaveQueue = state.idbSaveQueue.then(async () => {
-          try {
-            await idbSet(LOCAL_STORAGE_KEY, payload);
-            updateLocalSyncIndicator();
-          } catch (err) {
-            console.warn('Falha ao gravar no IndexedDB, tentando fallback localStorage:', err);
-            state.idbAvailable = false;
-            state.storageMode = 'localStorage';
-            try {
-              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
-              updateLocalSyncIndicator();
-            } catch (lsErr) {
-              showToast('Aviso: Armazenamento cheio. Exporte um Backup (.json)!', 'warning');
-            }
-          }
-        });
-        return state.idbSaveQueue;
-      }
-
       try {
+        const payload = {
+          projects: state.projects,
+          activeProjectId: state.activeProjectId,
+          localExpensesByProject: state.localExpensesByProject,
+          settings: state.settings,
+          updatedAt: Date.now()
+        };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
-        updateLocalSyncIndicator();
       } catch (err) {
         console.warn('Aviso ao salvar no localStorage (verifique espaço de imagens):', err);
         showToast('Aviso: Armazenamento do navegador quase cheio. Faça um Backup (.json)!', 'warning');
       }
-      return Promise.resolve();
     }
 
     async function initFirebase() {
@@ -1170,7 +988,6 @@
         fbSdk.onAuthStateChanged(auth, (user) => {
           state.user = user;
           if (user) {
-            state.storageMode = 'cloud';
             setSyncStatus('cloud', 'Salvo na nuvem');
             subscribeToUserData();
           }
@@ -1178,20 +995,16 @@
       } catch (err) {
         console.warn('Modo local persistente ativo:', err.message);
         state.firebaseEnabled = false;
-        updateLocalSyncIndicator();
+        loadLocalStore();
+        setSyncStatus('local', 'Salvo localmente');
+        renderAll();
       }
     }
 
     function setSyncStatus(mode, text) {
       const el = document.getElementById('sync-status-indicator');
       if (!el) return;
-      const dotColor = mode === 'cloud'
-        ? 'bg-emerald-500'
-        : mode === 'indexeddb'
-          ? 'bg-emerald-400'
-          : mode === 'saving'
-            ? 'bg-zion-gold animate-pulse'
-            : 'bg-sky-400';
+      const dotColor = mode === 'cloud' ? 'bg-emerald-500' : mode === 'saving' ? 'bg-zion-gold animate-pulse' : 'bg-sky-400';
       el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span>${escapeHTML(text)}</span>`;
     }
 
@@ -1269,7 +1082,7 @@
         if (idx >= 0) state.projects[idx] = project;
         else state.projects.unshift(project);
         if (!state.localExpensesByProject[project.id]) state.localExpensesByProject[project.id] = [];
-        await saveLocalStore();
+        saveLocalStore();
         renderProjectSelector();
         renderMain();
       }
@@ -1288,7 +1101,7 @@
           state.activeProjectId = state.projects[0]?.id || null;
           state.expenses = state.activeProjectId ? (state.localExpensesByProject[state.activeProjectId] || []) : [];
         }
-        await saveLocalStore();
+        saveLocalStore();
         renderProjectSelector();
         renderMain();
       }
@@ -1309,7 +1122,7 @@
         else list.push(expense);
         list.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0));
         if (state.activeProjectId === projectId) state.expenses = list;
-        await saveLocalStore();
+        saveLocalStore();
         renderMain();
       }
     }
@@ -1324,7 +1137,7 @@
         const list = (state.localExpensesByProject[projectId] || []).filter(e => e.id !== expenseId);
         state.localExpensesByProject[projectId] = list;
         if (state.activeProjectId === projectId) state.expenses = list;
-        await saveLocalStore();
+        saveLocalStore();
         renderMain();
       }
     }
@@ -1336,7 +1149,7 @@
         await fbSdk.setDoc(ref, { ...state.settings, theme: state.theme });
         setSyncStatus('cloud', 'Salvo na nuvem');
       } else {
-        await saveLocalStore();
+        saveLocalStore();
       }
     }
 
@@ -1726,7 +1539,7 @@
               <div class="expense-row-item flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-zion-surface border ${exceedsCap ? 'border-amber-500/40' : 'border-slate-200 dark:border-zion-border'} hover:border-zion-gold/60 transition" data-category="${exp.category}">
                 <div class="flex items-start sm:items-center gap-3 min-w-0">
                   ${exp.receiptImage
-                    ? `<img src="${exp.receiptImage}" onclick="openExpenseLightbox('${exp.id}')" class="w-12 h-12 rounded-xl object-cover border border-slate-300 dark:border-zion-border cursor-zoom-in shrink-0" title="Clique para ampliar" />`
+                    ? `<img src="${exp.receiptImage}" onclick="openLightbox('${exp.receiptImage}', '${escapeHTML(exp.merchant || cat.label)}')" class="w-12 h-12 rounded-xl object-cover border border-slate-300 dark:border-zion-border cursor-zoom-in shrink-0" title="Clique para ampliar" />`
                     : `<div class="w-12 h-12 rounded-xl bg-slate-200/70 dark:bg-zion-card flex items-center justify-center text-lg shrink-0">${cat.icon}</div>`
                   }
                   <div class="min-w-0">
@@ -1972,7 +1785,6 @@
       const grandTotal = foodTotal + fuelTotal + toll + parkWater + emerg;
 
       const summaryText = `Solicitação de Adiantamento (RA) — Zion Logtec\n• Alimentação (${cafes} cafés, ${almocos} almoços, ${jantas} jantas): ${formatBRL(foodTotal)}\n• Combustível (${km} km @ ${kml} km/L): ${formatBRL(fuelTotal)}\n• Pedágios: ${formatBRL(toll)}\n• Estacionamento & Água: ${formatBRL(parkWater)}\n• Reserva de Emergência: ${formatBRL(emerg)}\nTOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
-      state.lastCalcSummaryText = summaryText;
 
       const box = document.getElementById('calc-result-box');
       if (!box) return;
@@ -1983,7 +1795,7 @@
             <p class="text-3xl font-extrabold font-mono text-amber-600 dark:text-zion-gold">${formatBRL(grandTotal)}</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="copyTextToClipboard(state.lastCalcSummaryText)" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 transition">
+            <button type="button" onclick="copyTextToClipboard(\`${summaryText.replace(/`/g, '')}\`)" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 transition">
               <i data-lucide="copy" class="w-4 h-4 text-zion-gold"></i>
               <span>Copiar Texto p/ E-mail/WhatsApp</span>
             </button>
@@ -2598,7 +2410,7 @@
       const expensesByProject = await collectAllExpensesByProject();
       return {
         app: 'ZionPay RA',
-        version: '2.7',
+        version: '2.6',
         exportedAt: new Date().toISOString(),
         activeProjectId: state.activeProjectId,
         settings: state.settings,
@@ -2925,50 +2737,24 @@
       return diff;
     }
 
-    function rotateDataUrl90(dataUrl, quality = 0.90) {
-      return new Promise((resolve, reject) => {
-        if (!dataUrl) { resolve(''); return; }
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.height;
-          canvas.height = img.width;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.translate(canvas.width / 2, canvas.height / 2);
-          ctx.rotate(Math.PI / 2);
-          ctx.drawImage(img, -img.width / 2, -img.height / 2);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.src = dataUrl;
-      });
-    }
+    async function findDuplicateExpenseInProject(file, dataUrl = '', fileHash = '', visualHash = '') {
+      const normalizedName = (file?.name || '').trim().toLowerCase();
 
-    function isGenericFileName(name) {
-      const n = (name || '').trim().toLowerCase();
-      return !n || n === 'image.png' || n === 'image.jpg' || n === 'blob' || n === 'comprovante.jpg';
-    }
-
-    async function matchExpenseInList(expenseList, fileName, fileHash, visualHash) {
-      const normalizedName = (fileName || '').trim().toLowerCase();
-
-      // Layer 1: Exact file name check (for non-generic names)
-      if (!isGenericFileName(normalizedName)) {
-        const byName = expenseList.find(e => (e.fileName || '').trim().toLowerCase() === normalizedName);
-        if (byName) return { expense: byName, reason: `Mesmo nome de arquivo (${fileName})` };
+      // Layer 1: Exact file name check (instant, before reading image)
+      if (normalizedName && normalizedName !== 'image.png' && normalizedName !== 'blob') {
+        const byName = state.expenses.find(e => (e.fileName || '').trim().toLowerCase() === normalizedName);
+        if (byName) return { expense: byName, reason: `Mesmo nome de arquivo (${file.name})` };
       }
 
       // Layer 2: SHA-256 content hash check
       if (fileHash) {
-        const byHash = expenseList.find(e => e.fileHash && e.fileHash === fileHash);
+        const byHash = state.expenses.find(e => e.fileHash && e.fileHash === fileHash);
         if (byHash) return { expense: byHash, reason: 'Arquivo idêntico (assinatura SHA-256)' };
       }
 
       // Layer 3: Perceptual visual fingerprint (works even on older saved receipts!)
       if (visualHash) {
-        for (const exp of expenseList) {
+        for (const exp of state.expenses) {
           let existingVHash = exp.visualHash || '';
           if (!existingVHash && exp.receiptImage) {
             existingVHash = await computeVisualFingerprint(exp.receiptImage);
@@ -2981,73 +2767,6 @@
       }
 
       return null;
-    }
-
-    async function findDuplicateExpenseInProject(file, dataUrl = '', fileHash = '', visualHash = '') {
-      const res = await matchExpenseInList(state.expenses, file?.name || '', fileHash, visualHash);
-      if (res) return { ...res, scope: 'current', project: getActiveProject() };
-      return null;
-    }
-
-    async function findDuplicateExpenseAcrossAllProjects(file, dataUrl = '', fileHash = '', visualHash = '') {
-      // 1. Check active project first
-      const inCurrent = await findDuplicateExpenseInProject(file, dataUrl, fileHash, visualHash);
-      if (inCurrent) return inCurrent;
-
-      // 2. Anti-Glosa Check across ALL other saved projects/trips
-      const allMap = (state.firebaseEnabled && state.user && fbSdk)
-        ? await collectAllExpensesByProject()
-        : state.localExpensesByProject;
-
-      for (const proj of state.projects) {
-        if (proj.id === state.activeProjectId) continue;
-        const otherList = Array.isArray(allMap[proj.id]) ? allMap[proj.id] : [];
-        if (otherList.length === 0) continue;
-        const match = await matchExpenseInList(otherList, file?.name || '', fileHash, visualHash);
-        if (match) {
-          return {
-            ...match,
-            scope: 'other_project',
-            project: proj
-          };
-        }
-      }
-
-      return null;
-    }
-
-    function findDuplicateInBatchItems(fileName, fileHash, visualHash, existingItems) {
-      const normalizedName = (fileName || '').trim().toLowerCase();
-
-      if (!isGenericFileName(normalizedName)) {
-        const byName = existingItems.find(q => (q.fileName || '').trim().toLowerCase() === normalizedName);
-        if (byName) return { item: byName, reason: `Cópia repetida no mesmo lote (nome: ${fileName})` };
-      }
-
-      if (fileHash) {
-        const byHash = existingItems.find(q => q.fileHash && q.fileHash === fileHash);
-        if (byHash) return { item: byHash, reason: `Cópia idêntica no mesmo lote (SHA-256 igual a ${byHash.fileName})` };
-      }
-
-      if (visualHash) {
-        const byVisual = existingItems.find(q => q.visualHash && hammingDistance(visualHash, q.visualHash) <= 3);
-        if (byVisual) return { item: byVisual, reason: `Imagem duplicada no mesmo lote (igual a ${byVisual.fileName})` };
-      }
-
-      return null;
-    }
-
-    function findSemanticDuplicateInProject({ amount, date, noDate, category, excludeId = '' }) {
-      const numAmount = Number(amount) || 0;
-      if (numAmount <= 0 || noDate || !date || !category) return null;
-
-      return state.expenses.find(e =>
-        e.id !== excludeId &&
-        !e.noDate &&
-        e.date === date &&
-        e.category === category &&
-        Math.abs((Number(e.amount) || 0) - numAmount) < 0.009
-      ) || null;
     }
 
     // ==================== EXPENSE MODAL & SIDE-BY-SIDE VIEWER ====================
@@ -3064,7 +2783,6 @@
       state.inlineRotation = 0;
       state.lastRawOcrText = '';
       document.getElementById('duplicate-warning-banner')?.classList.add('hidden');
-      document.getElementById('semantic-duplicate-warning')?.classList.add('hidden');
       document.getElementById('ai-result-badge')?.classList.add('hidden');
       document.getElementById('ocr-raw-text-box')?.classList.add('hidden');
 
@@ -3145,21 +2863,9 @@
       applyInlineImageTransform();
     }
 
-    async function rotateInlineReceipt() {
-      if (!state.currentReceiptDataUrl) return;
-      try {
-        const rotatedUrl = await rotateDataUrl90(state.currentReceiptDataUrl, 0.90);
-        state.currentReceiptDataUrl = rotatedUrl;
-        state.currentReceiptVisualHash = await computeVisualFingerprint(rotatedUrl);
-        state.inlineRotation = 0;
-        const img = document.getElementById('receipt-preview-img');
-        if (img) img.src = rotatedUrl;
-        applyInlineImageTransform();
-        showToast('Imagem girada 90° definitivamente (salva reta no PDF e IA).', 'success');
-      } catch (err) {
-        console.error('Erro ao rotacionar imagem:', err);
-        showToast('Não foi possível girar a imagem.', 'error');
-      }
+    function rotateInlineReceipt() {
+      state.inlineRotation = (state.inlineRotation + 90) % 360;
+      applyInlineImageTransform();
     }
 
     function applyInlineImageTransform() {
@@ -3198,42 +2904,9 @@
       const mealBox = document.getElementById('meal-classification-box');
       if (cat === 'food') {
         mealBox.classList.remove('hidden');
+        evaluateMealRealtimeFeedback();
       } else {
         mealBox.classList.add('hidden');
-      }
-      onExpenseFieldsRealtimeChange();
-    }
-
-    function onExpenseFieldsRealtimeChange() {
-      evaluateMealRealtimeFeedback();
-      evaluateSemanticDuplicateRealtime();
-    }
-
-    function evaluateSemanticDuplicateRealtime() {
-      const banner = document.getElementById('semantic-duplicate-warning');
-      if (!banner) return;
-      const editingId = document.getElementById('exp-id')?.value || '';
-      const category = document.getElementById('exp-category')?.value || '';
-      const amount = Number(document.getElementById('exp-amount')?.value) || 0;
-      const noDate = document.getElementById('exp-no-date')?.checked || false;
-      const date = document.getElementById('exp-date')?.value || '';
-
-      const match = findSemanticDuplicateInProject({ amount, date, noDate, category, excludeId: editingId });
-      if (match) {
-        const catLabel = CATEGORIES[match.category]?.label || match.category;
-        banner.innerHTML = `
-          <div class="flex items-start gap-2">
-            <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0 mt-0.5 text-rose-500"></i>
-            <div>
-              <p class="font-bold">⚠️ Possível duplicidade (2ª foto do mesmo cupom?)</p>
-              <p class="text-[11px] mt-0.5">Já existe lançamento neste projeto com o mesmo <strong>Valor (${formatBRL(match.amount)})</strong>, mesma <strong>Data (${formatDateBR(match.date)})</strong> e mesma <strong>Categoria (${escapeHTML(catLabel)})</strong>: <em>"${escapeHTML(match.merchant || catLabel)}"</em>.</p>
-            </div>
-          </div>
-        `;
-        banner.classList.remove('hidden');
-        safeCreateIcons();
-      } else {
-        banner.classList.add('hidden');
       }
     }
 
@@ -3264,7 +2937,7 @@
       dateInput.disabled = noDate;
       dateInput.classList.toggle('opacity-40', noDate);
       if (noDate) dateInput.value = '';
-      onExpenseFieldsRealtimeChange();
+      evaluateMealRealtimeFeedback();
     }
 
     function evaluateMealRealtimeFeedback() {
@@ -3337,34 +3010,15 @@
       updateReceiptPreviewUI();
 
       if (!skipDuplicateCheck) {
-        const dup = await findDuplicateExpenseAcrossAllProjects(file, dataUrl, fileHash, visualHash);
+        const dup = await findDuplicateExpenseInProject(file, dataUrl, fileHash, visualHash);
         if (dup) {
-          const titleEl = document.getElementById('duplicate-warning-title');
-          const detailEl = document.getElementById('duplicate-warning-detail');
-          const headerEl = document.getElementById('duplicate-warning-header');
-          const openBtn = document.getElementById('duplicate-open-existing-btn');
-          const removeBtn = document.getElementById('duplicate-remove-photo-btn');
-          const catLbl = CATEGORIES[dup.expense.category]?.label || dup.expense.category;
-
-          if (dup.scope === 'other_project') {
-            dupBanner.className = 'rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-xs space-y-2';
-            headerEl.className = 'flex items-start gap-2 text-red-500 font-bold';
-            titleEl.textContent = '🚨 TRAVA ANTI-GLOSA: Comprovante já usado em OUTRA viagem! (0 tokens gastos)';
-            detailEl.textContent = `${dup.reason} — Já lançado na viagem "${dup.project?.title || 'Outro projeto'}" (${dup.project?.clientName || 'Cliente'}) como "${dup.expense.merchant || catLbl}" (${formatBRL(dup.expense.amount)} em ${formatDateBR(dup.expense.date)}).`;
-            openBtn.classList.add('hidden');
-            removeBtn.classList.remove('hidden');
-            showToast('Trava Anti-Glosa! Foto já usada em outra viagem (0 tokens gastos).', 'error');
-          } else {
-            dupBanner.className = 'rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2';
-            headerEl.className = 'flex items-start gap-2 text-amber-500 font-bold';
-            titleEl.textContent = 'Arquivo já adicionado a este projeto! (0 tokens gastos)';
-            detailEl.textContent = `${dup.reason} → "${dup.expense.merchant || catLbl}" (${formatBRL(dup.expense.amount)}).`;
-            openBtn.classList.remove('hidden');
-            removeBtn.classList.add('hidden');
-            openBtn.onclick = () => openExpenseModal(dup.expense.id);
-            showToast('Arquivo já adicionado ao projeto! Análise de IA ignorada (0 tokens).', 'warning');
-          }
-          dupBanner.classList.remove('hidden');
+          document.getElementById('duplicate-warning-detail').textContent =
+            `${dup.reason} → "${dup.expense.merchant || CATEGORIES[dup.expense.category]?.label}" (${formatBRL(dup.expense.amount)}).`;
+          document.getElementById('duplicate-open-existing-btn').onclick = () => {
+            openExpenseModal(dup.expense.id);
+          };
+          dupBanner?.classList.remove('hidden');
+          showToast('Arquivo já adicionado ao projeto! Análise de IA ignorada (0 tokens).', 'warning');
           safeCreateIcons();
           return;
         }
@@ -3425,7 +3079,7 @@
         document.getElementById('exp-merchant').value = data.merchant;
       }
 
-      onExpenseFieldsRealtimeChange();
+      evaluateMealRealtimeFeedback();
 
       const badge = document.getElementById('ai-result-badge');
       const engineLbl = document.getElementById('ai-engine-label');
@@ -3828,42 +3482,15 @@ Retorne APENAS um JSON válido sem markdown com:
       };
     }
 
-    async function executeSaveExpense(proj, exp, openNext = false) {
-      await persistExpense(proj.id, exp);
-      if (openNext) {
-        showToast('Nota salva! Pronta para a próxima.', 'success');
-        openExpenseModal(null);
-      } else {
-        closeExpenseModal();
-        showToast('Comprovante salvo!', 'success');
-      }
-    }
-
     async function saveExpenseForm(e) {
       e.preventDefault();
       const proj = getActiveProject();
       const exp = await buildExpenseFromForm();
       if (!proj || !exp) return;
 
-      const semanticDup = findSemanticDuplicateInProject({
-        amount: exp.amount,
-        date: exp.date,
-        noDate: exp.noDate,
-        category: exp.category,
-        excludeId: exp.id
-      });
-
-      if (semanticDup) {
-        const catLbl = CATEGORIES[semanticDup.category]?.label || semanticDup.category;
-        showConfirmDialog(
-          'Possível Cupom Duplicado',
-          `Já existe outra nota neste projeto com o mesmo Valor (${formatBRL(semanticDup.amount)}), mesma Data (${formatDateBR(semanticDup.date)}) e mesma Categoria (${catLbl}): "${semanticDup.merchant || catLbl}". Pode ser uma segunda foto do mesmo cupom. Deseja salvar mesmo assim?`,
-          () => executeSaveExpense(proj, exp, false)
-        );
-        return;
-      }
-
-      await executeSaveExpense(proj, exp, false);
+      await persistExpense(proj.id, exp);
+      closeExpenseModal();
+      showToast('Comprovante salvo!', 'success');
     }
 
     async function saveExpenseAndNext() {
@@ -3871,25 +3498,9 @@ Retorne APENAS um JSON válido sem markdown com:
       const exp = await buildExpenseFromForm();
       if (!proj || !exp) return;
 
-      const semanticDup = findSemanticDuplicateInProject({
-        amount: exp.amount,
-        date: exp.date,
-        noDate: exp.noDate,
-        category: exp.category,
-        excludeId: exp.id
-      });
-
-      if (semanticDup) {
-        const catLbl = CATEGORIES[semanticDup.category]?.label || semanticDup.category;
-        showConfirmDialog(
-          'Possível Cupom Duplicado',
-          `Já existe outra nota neste projeto com o mesmo Valor (${formatBRL(semanticDup.amount)}), mesma Data (${formatDateBR(semanticDup.date)}) e mesma Categoria (${catLbl}): "${semanticDup.merchant || catLbl}". Deseja salvar mesmo assim e abrir a próxima?`,
-          () => executeSaveExpense(proj, exp, true)
-        );
-        return;
-      }
-
-      await executeSaveExpense(proj, exp, true);
+      await persistExpense(proj.id, exp);
+      showToast('Nota salva! Pronta para a próxima.', 'success');
+      openExpenseModal(null);
     }
 
     function deleteExpense(expenseId) {
@@ -3905,7 +3516,7 @@ Retorne APENAS um JSON válido sem markdown com:
       );
     }
 
-    // ==================== BATCH IMPORT 2.0 (ANTI-DUPLICADOS, ANTI-GLOSA, PROGRESS & ROTATION) ====================
+    // ==================== BATCH IMPORT MODAL (0-TOKEN DUPLICATE FILTER) ====================
     function openBatchModal() {
       if (!getActiveProject()) {
         showToast('Selecione ou crie uma viagem primeiro!', 'warning');
@@ -3913,168 +3524,37 @@ Retorne APENAS um JSON válido sem markdown com:
       }
       state.batchQueue = [];
       state.batchDuplicates = [];
-      state.batchProcessing = false;
-      state.batchPaused = false;
-      state.batchProgress = { current: 0, total: 0, fileName: '' };
-      const fileInput = document.getElementById('batch-file-input');
-      if (fileInput) fileInput.value = '';
-      updateBatchProgressUI();
       renderBatchQueue();
       document.getElementById('batch-modal').classList.remove('hidden');
       safeCreateIcons();
     }
 
     function closeBatchModal() {
-      if (state.batchProcessing) {
-        state.batchPaused = true;
-      }
       document.getElementById('batch-modal').classList.add('hidden');
-    }
-
-    function updateBatchProgressUI() {
-      const wrap = document.getElementById('batch-progress-bar-wrap');
-      const label = document.getElementById('batch-progress-label');
-      const pctEl = document.getElementById('batch-progress-pct');
-      const fill = document.getElementById('batch-progress-fill');
-      const spinner = document.getElementById('batch-progress-spinner');
-      const pauseBtn = document.getElementById('batch-pause-btn');
-
-      if (!wrap) return;
-      const { current, total, fileName } = state.batchProgress;
-
-      if (!state.batchProcessing && total === 0) {
-        wrap.classList.add('hidden');
-        return;
-      }
-
-      wrap.classList.remove('hidden');
-      const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
-      if (pctEl) pctEl.textContent = `${pct}%`;
-      if (fill) fill.style.width = `${pct}%`;
-
-      if (state.batchProcessing) {
-        spinner?.classList.remove('hidden');
-        pauseBtn?.classList.remove('hidden');
-        if (state.batchPaused) {
-          label.textContent = `Pausando após concluir "${fileName}" (${current} de ${total})...`;
-        } else {
-          label.textContent = `Processando ${current} de ${total} — ${fileName}`;
-        }
-      } else {
-        spinner?.classList.add('hidden');
-        pauseBtn?.classList.add('hidden');
-        if (state.batchPaused) {
-          label.textContent = `Processamento pausado (${current} de ${total} analisados). Use "Reprocessar Falhas" para continuar.`;
-        } else {
-          label.textContent = `Leitura concluída (${total} de ${total} notas processadas).`;
-        }
-      }
-    }
-
-    function togglePauseBatchProcessing() {
-      if (!state.batchProcessing) return;
-      state.batchPaused = true;
-      updateBatchProgressUI();
-      showToast('Pausando leitura após a nota atual...', 'warning');
-    }
-
-    async function processBatchItemsSequentially(itemsToProcess) {
-      if (!itemsToProcess || itemsToProcess.length === 0) return;
-      state.batchProcessing = true;
-      state.batchPaused = false;
-      state.batchProgress = { current: 0, total: itemsToProcess.length, fileName: '' };
-      updateBatchProgressUI();
-
-      for (let i = 0; i < itemsToProcess.length; i++) {
-        if (state.batchPaused) {
-          for (let j = i; j < itemsToProcess.length; j++) {
-            if (itemsToProcess[j].status === 'pending') {
-              itemsToProcess[j].status = 'needs_value';
-            }
-          }
-          break;
-        }
-
-        const item = itemsToProcess[i];
-        // Skip if item was removed from queue while processing
-        if (!state.batchQueue.some(q => q.tempId === item.tempId)) continue;
-
-        state.batchProgress = { current: i + 1, total: itemsToProcess.length, fileName: item.fileName };
-        item.status = 'processing';
-        updateBatchProgressUI();
-        renderBatchQueue();
-
-        try {
-          const extracted = await extractReceiptDataHybrid(item.dataUrl);
-          item.category = extracted.category || 'food';
-          item.mealType = extracted.mealType || 'almoco';
-          item.amount = Number(extracted.amount) || 0;
-          if (extracted.date && !item.noDate) item.date = extracted.date;
-          item.merchant = extracted.merchant || item.merchant || '';
-          item.status = item.amount > 0 ? 'done' : 'needs_value';
-        } catch {
-          item.status = 'needs_value';
-        }
-
-        renderBatchQueue();
-        if (i < itemsToProcess.length - 1 && !state.batchPaused) {
-          await new Promise(r => setTimeout(r, 850));
-        }
-      }
-
-      state.batchProcessing = false;
-      updateBatchProgressUI();
-      renderBatchQueue();
     }
 
     async function handleBatchFilesUpload(event) {
       const files = Array.from(event.target.files || []);
-      event.target.value = '';
       if (files.length === 0) return;
 
       const newItems = [];
-      let skippedIntra = 0;
-      let skippedProject = 0;
-      let skippedOtherTrip = 0;
-
       for (const file of files) {
+        // Check if already in current batch queue
+        const alreadyInQueue = state.batchQueue.some(q => q.fileName.toLowerCase() === file.name.toLowerCase());
+        if (alreadyInQueue) continue;
+
         const fileHash = await computeFileSHA256(file);
         const dataUrl = await compressImageFile(file, 1400, 0.86);
         const visualHash = await computeVisualFingerprint(dataUrl);
 
-        // 1. Intra-Batch Duplicate Check (against existing queue + current selection) — 0 tokens
-        const intraDup = findDuplicateInBatchItems(file.name, fileHash, visualHash, [...state.batchQueue, ...newItems]);
-        if (intraDup) {
-          skippedIntra++;
-          state.batchDuplicates.push({
-            id: generateId('dup'),
-            type: 'intra_batch',
-            fileName: file.name,
-            reason: intraDup.reason,
-            existingMerchant: intraDup.item.merchant || intraDup.item.fileName,
-            existingAmount: intraDup.item.amount || 0
-          });
-          continue;
-        }
-
-        // 2. Current Project + Cross-Project Anti-Glosa Check — 0 tokens
-        const dup = await findDuplicateExpenseAcrossAllProjects(file, dataUrl, fileHash, visualHash);
+        // Pre-AI Duplicate Check against saved expenses in project
+        const dup = await findDuplicateExpenseInProject(file, dataUrl, fileHash, visualHash);
         if (dup) {
-          const isOtherTrip = dup.scope === 'other_project';
-          if (isOtherTrip) skippedOtherTrip++;
-          else skippedProject++;
-
           state.batchDuplicates.push({
-            id: generateId('dup'),
-            type: isOtherTrip ? 'cross_project' : 'same_project',
             fileName: file.name,
             reason: dup.reason,
-            projectTitle: dup.project?.title || '',
             existingMerchant: dup.expense.merchant || CATEGORIES[dup.expense.category]?.label,
-            existingAmount: dup.expense.amount,
-            existingDate: dup.expense.date || '',
-            // Preserve payload in case user consciously forces override on Anti-Glosa
-            overridePayload: isOtherTrip ? { fileName: file.name, fileHash, visualHash, dataUrl } : null
+            existingAmount: dup.expense.amount
           });
           continue;
         }
@@ -4088,9 +3568,7 @@ Retorne APENAS um JSON válido sem markdown com:
           status: 'pending',
           category: 'food',
           mealType: 'almoco',
-          customMealLabel: '',
           amount: 0,
-          noDate: false,
           date: new Date().toISOString().slice(0, 10),
           merchant: '',
           notes: ''
@@ -4100,337 +3578,100 @@ Retorne APENAS um JSON válido sem markdown com:
       state.batchQueue.push(...newItems);
       renderBatchQueue();
 
-      const totalSkipped = skippedIntra + skippedProject + skippedOtherTrip;
-      if (totalSkipped > 0) {
-        const parts = [];
-        if (skippedOtherTrip > 0) parts.push(`${skippedOtherTrip} bloqueado(s) pela Trava Anti-Glosa`);
-        if (skippedProject > 0) parts.push(`${skippedProject} já salvo(s) no projeto`);
-        if (skippedIntra > 0) parts.push(`${skippedIntra} cópia(s) repetida(s) no lote`);
-        showToast(`${parts.join(' • ')} (0 tokens gastos).`, skippedOtherTrip > 0 ? 'error' : 'info');
+      if (state.batchDuplicates.length > 0) {
+        showToast(`${state.batchDuplicates.length} arquivo(s) já salvos foram ignorados (0 tokens gastos).`, 'info');
       }
 
-      if (newItems.length > 0) {
-        await processBatchItemsSequentially(newItems);
-      }
-    }
-
-    async function forceIncludeBlockedBatchItem(dupId) {
-      const idx = state.batchDuplicates.findIndex(d => d.id === dupId);
-      if (idx < 0) return;
-      const entry = state.batchDuplicates[idx];
-      if (!entry.overridePayload) return;
-
-      const { fileName, fileHash, visualHash, dataUrl } = entry.overridePayload;
-      state.batchDuplicates.splice(idx, 1);
-
-      const forcedItem = {
-        tempId: generateId('batch'),
-        fileName,
-        fileHash,
-        visualHash,
-        dataUrl,
-        status: 'pending',
-        category: 'food',
-        mealType: 'almoco',
-        customMealLabel: '',
-        amount: 0,
-        noDate: false,
-        date: new Date().toISOString().slice(0, 10),
-        merchant: '',
-        notes: ''
-      };
-      state.batchQueue.push(forcedItem);
-      renderBatchQueue();
-      await processBatchItemsSequentially([forcedItem]);
-    }
-
-    function markAllBatchNoDate() {
-      if (state.batchQueue.length === 0) return;
-      state.batchQueue.forEach(item => {
-        item.noDate = true;
-        item.date = '';
-      });
-      renderBatchQueue();
-      showToast(`${state.batchQueue.length} nota(s) marcada(s) como "Sem data".`, 'info');
-    }
-
-    async function reprocessFailedBatchItems() {
-      if (state.batchProcessing) return;
-      const failedItems = state.batchQueue.filter(i => Number(i.amount) <= 0);
-      if (failedItems.length === 0) {
-        showToast('Nenhuma nota pendente de valor para reprocessar!', 'info');
-        return;
-      }
-      await processBatchItemsSequentially(failedItems);
-    }
-
-    async function rotateBatchItem(tempId) {
-      const item = state.batchQueue.find(i => i.tempId === tempId);
-      if (!item || !item.dataUrl) return;
-      try {
-        const rotated = await rotateDataUrl90(item.dataUrl, 0.88);
-        item.dataUrl = rotated;
-        item.visualHash = await computeVisualFingerprint(rotated);
+      // Process only new pending items sequentially
+      for (const item of newItems) {
+        item.status = 'processing';
         renderBatchQueue();
-        showToast(`"${item.fileName}" girada 90° definitivamente.`, 'success');
-      } catch (err) {
-        console.error('Erro ao girar nota do lote:', err);
-        showToast('Não foi possível girar esta imagem.', 'error');
+        try {
+          const extracted = await extractReceiptDataHybrid(item.dataUrl);
+          item.category = extracted.category || 'food';
+          item.mealType = extracted.mealType || 'almoco';
+          item.amount = Number(extracted.amount) || 0;
+          if (extracted.date) item.date = extracted.date;
+          item.merchant = extracted.merchant || '';
+          item.status = item.amount > 0 ? 'done' : 'needs_value';
+        } catch {
+          item.status = 'needs_value';
+        }
+        renderBatchQueue();
+        await new Promise(r => setTimeout(r, 900));
       }
-    }
-
-    function updateBatchItemField(tempId, field, value, shouldRerender = false) {
-      const item = state.batchQueue.find(i => i.tempId === tempId);
-      if (!item) return;
-      if (field === 'amount') {
-        item.amount = Number(value) || 0;
-        if (item.amount > 0 && item.status !== 'processing') item.status = 'done';
-      } else if (field === 'noDate') {
-        item.noDate = Boolean(value);
-        if (item.noDate) item.date = '';
-      } else {
-        item[field] = value;
-      }
-      if (shouldRerender) renderBatchQueue();
-    }
-
-    function removeBatchItem(tempId) {
-      state.batchQueue = state.batchQueue.filter(i => i.tempId !== tempId);
-      renderBatchQueue();
-    }
-
-    function getBatchItemMealExceedInfo(item) {
-      if (item.category !== 'food') return null;
-      const amount = Number(item.amount) || 0;
-      if (amount <= 0) return null;
-
-      const limit = getMealLimit(item.mealType || 'almoco');
-      let projected = amount;
-
-      if (!item.noDate && item.date && item.mealType !== 'excecao') {
-        const savedSame = state.expenses
-          .filter(e => e.category === 'food' && !e.noDate && e.date === item.date && e.mealType === item.mealType)
-          .reduce((s, e) => s + (Number(e.amount) || 0), 0);
-        const batchSame = state.batchQueue
-          .filter(q => q.tempId !== item.tempId && q.category === 'food' && !q.noDate && q.date === item.date && q.mealType === item.mealType)
-          .reduce((s, q) => s + (Number(q.amount) || 0), 0);
-        projected = savedSame + batchSame + amount;
-      }
-
-      const excess = projected - limit;
-      if (excess > 0.009) {
-        return { limit, projected, excess };
-      }
-      return null;
-    }
-
-    function findSemanticDuplicateForBatchItem(item) {
-      const numAmount = Number(item.amount) || 0;
-      if (numAmount <= 0 || item.noDate || !item.date || !item.category) return null;
-
-      const savedMatch = findSemanticDuplicateInProject({
-        amount: numAmount,
-        date: item.date,
-        noDate: item.noDate,
-        category: item.category
-      });
-      if (savedMatch) {
-        return {
-          source: 'saved',
-          label: savedMatch.merchant || CATEGORIES[savedMatch.category]?.label || 'Nota já salva'
-        };
-      }
-
-      const batchMatch = state.batchQueue.find(other =>
-        other.tempId !== item.tempId &&
-        !other.noDate &&
-        other.date === item.date &&
-        other.category === item.category &&
-        Math.abs((Number(other.amount) || 0) - numAmount) < 0.009
-      );
-      if (batchMatch) {
-        return {
-          source: 'batch',
-          label: batchMatch.merchant || batchMatch.fileName
-        };
-      }
-
-      return null;
     }
 
     function renderBatchQueue() {
       const dupBox = document.getElementById('batch-duplicates-box');
       const dupSummary = document.getElementById('batch-duplicates-summary');
       const dupList = document.getElementById('batch-duplicates-list');
-      const toolbar = document.getElementById('batch-quick-toolbar');
-      const reprocessBtn = document.getElementById('batch-reprocess-failed-btn');
-      const reprocessLbl = document.getElementById('batch-reprocess-failed-label');
       const list = document.getElementById('batch-queue-list');
       const stats = document.getElementById('batch-footer-stats');
 
       if (state.batchDuplicates.length > 0) {
-        const hasAntiGlosa = state.batchDuplicates.some(d => d.type === 'cross_project');
-        dupBox.className = `rounded-xl border p-3.5 text-xs ${
-          hasAntiGlosa
-            ? 'border-red-500/40 bg-red-500/10'
-            : 'border-emerald-500/30 bg-emerald-500/10'
-        }`;
-        dupSummary.className = `font-bold cursor-pointer ${hasAntiGlosa ? 'text-red-500' : 'text-emerald-500'}`;
-        dupSummary.textContent = `${hasAntiGlosa ? '🚨' : '⏭️'} ${state.batchDuplicates.length} arquivo(s) bloqueado(s) / ignorado(s) antes da IA (0 tokens gastos)`;
-        dupList.innerHTML = state.batchDuplicates.map(d => {
-          if (d.type === 'cross_project') {
-            return `
-              <li class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-red-500/10 border border-red-500/25">
-                <span>🚨 <strong>TRAVA ANTI-GLOSA:</strong> <span class="font-mono">${escapeHTML(d.fileName)}</span> → já usado na viagem <strong>"${escapeHTML(d.projectTitle)}"</strong> ("${escapeHTML(d.existingMerchant)}" • ${formatBRL(d.existingAmount)})</span>
-                ${d.overridePayload ? `<button type="button" onclick="forceIncludeBlockedBatchItem('${d.id}')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-600 text-white hover:bg-red-700 shrink-0">Forçar entrada</button>` : ''}
-              </li>
-            `;
-          }
-          if (d.type === 'intra_batch') {
-            return `<li class="font-mono">🔁 <strong>${escapeHTML(d.fileName)}</strong> → ${escapeHTML(d.reason)}</li>`;
-          }
-          return `<li class="font-mono">⏭️ <strong>${escapeHTML(d.fileName)}</strong> → já salvo neste projeto como "${escapeHTML(d.existingMerchant)}" (${formatBRL(d.existingAmount)})</li>`;
-        }).join('');
+        dupBox.classList.remove('hidden');
+        dupSummary.textContent = `⏭️ ${state.batchDuplicates.length} arquivo(s) já adicionado(s) ao projeto — ignorados (0 tokens gastos)`;
+        dupList.innerHTML = state.batchDuplicates.map(d =>
+          `<li>• <strong>${escapeHTML(d.fileName)}</strong> → já salvo como "${escapeHTML(d.existingMerchant)}" (${formatBRL(d.existingAmount)})</li>`
+        ).join('');
       } else {
         dupBox.classList.add('hidden');
       }
 
       if (state.batchQueue.length === 0) {
-        toolbar?.classList.add('hidden');
-        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">${state.batchDuplicates.length > 0 ? 'Nenhuma nota nova na fila — todos os arquivos selecionados foram bloqueados pela proteção anti-duplicidade.' : 'Selecione várias fotos ou prints acima para iniciar o processamento automático.'}</div>`;
+        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">${state.batchDuplicates.length > 0 ? 'Nenhuma nota nova para importar — todos os arquivos selecionados já constam no projeto.' : 'Selecione várias fotos ou prints acima para iniciar o processamento automático.'}</div>`;
         if (stats) stats.textContent = '';
         safeCreateIcons();
         return;
       }
 
-      toolbar?.classList.remove('hidden');
-
       const readyCount = state.batchQueue.filter(i => Number(i.amount) > 0).length;
-      const failedCount = state.batchQueue.filter(i => Number(i.amount) <= 0).length;
-      if (reprocessLbl) reprocessLbl.textContent = `Reprocessar Falhas (${failedCount})`;
-      if (reprocessBtn) {
-        reprocessBtn.disabled = failedCount === 0 || state.batchProcessing;
-        reprocessBtn.classList.toggle('opacity-50', failedCount === 0 || state.batchProcessing);
-      }
-
+      const missingCount = state.batchQueue.filter(i => i.status !== 'processing' && i.status !== 'pending' && Number(i.amount) <= 0).length;
       if (stats) {
-        stats.innerHTML = `Total na fila: <strong>${state.batchQueue.length}</strong> • Prontas: <strong class="text-emerald-500">${readyCount}</strong> • Sem valor: <strong class="${failedCount > 0 ? 'text-red-500' : 'text-slate-400'}">${failedCount}</strong>`;
+        stats.innerHTML = `Prontas: <strong class="text-emerald-500">${readyCount}</strong> • Pendentes de valor: <strong class="text-red-500">${missingCount}</strong>`;
       }
 
-      list.innerHTML = state.batchQueue.map(item => {
+      list.innerHTML = state.batchQueue.map((item, idx) => {
         const needsVal = item.status === 'needs_value' || (item.status === 'done' && Number(item.amount) <= 0);
-        const exceedInfo = getBatchItemMealExceedInfo(item);
-        const semanticDup = findSemanticDuplicateForBatchItem(item);
-        const missingJustification = Boolean(exceedInfo && !(item.notes || '').trim());
-
-        const borderClass = needsVal
-          ? 'border-red-500/50 bg-red-500/5'
-          : (exceedInfo || semanticDup)
-            ? 'border-amber-500/60 bg-amber-500/5'
-            : 'border-slate-200 dark:border-zion-border bg-slate-50 dark:bg-zion-surface';
-
         return `
-          <div class="p-3 rounded-xl border ${borderClass} space-y-2.5">
-            <div class="flex flex-col sm:flex-row gap-3">
-              <!-- Thumbnail + Rotate 90° + Zoom -->
-              <div class="flex sm:flex-col items-center gap-1.5 shrink-0">
-                <img src="${item.dataUrl}" onclick="openBatchLightbox('${item.tempId}')" class="w-16 h-16 rounded-lg object-cover cursor-zoom-in border border-slate-300 dark:border-zion-border" title="Clique para ampliar" />
-                <div class="flex items-center gap-1">
-                  <button type="button" onclick="rotateBatchItem('${item.tempId}')" class="p-1.5 rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border hover:border-zion-gold transition" title="Girar 90° definitivamente">
-                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                  </button>
-                  <button type="button" onclick="openBatchLightbox('${item.tempId}')" class="p-1.5 rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border hover:border-zion-gold transition" title="Ampliar imagem">
-                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
+          <div class="p-3 rounded-xl border ${needsVal ? 'border-red-500/50 bg-red-500/5' : 'border-slate-200 dark:border-zion-border bg-slate-50 dark:bg-zion-surface'} flex flex-col sm:flex-row sm:items-center gap-3">
+            <img src="${item.dataUrl}" onclick="openLightbox('${item.dataUrl}', '${escapeHTML(item.fileName)}')" class="w-14 h-14 rounded-lg object-cover cursor-zoom-in border border-slate-300 dark:border-zion-border shrink-0" title="Clique para ampliar" />
+
+            <div class="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+              <div>
+                <span class="text-[10px] text-slate-400 block truncate">📎 ${escapeHTML(item.fileName)}</span>
+                <input type="text" value="${escapeHTML(item.merchant)}" onchange="state.batchQueue[${idx}].merchant=this.value" placeholder="Estabelecimento" class="mt-1 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs" />
               </div>
 
-              <!-- Fields Grid: ALWAYS shows Merchant, Category, Date + S/ data, Meal (if food), Amount, Justification -->
-              <div class="flex-1 space-y-2 text-xs">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] text-slate-400 font-mono truncate">📎 ${escapeHTML(item.fileName)}</span>
-                  <div class="flex items-center gap-2 shrink-0">
-                    ${item.status === 'processing' ? `<span class="text-[11px] text-zion-gold font-bold animate-pulse">⏳ Lendo...</span>` : ''}
-                    ${item.status === 'pending' ? `<span class="text-[10px] text-slate-400">Na fila</span>` : ''}
-                    <button type="button" onclick="removeBatchItem('${item.tempId}')" class="p-1 rounded-lg text-red-500 hover:bg-red-500/10" title="Remover da fila">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  <!-- Estabelecimento -->
-                  <div>
-                    <label class="text-[10px] text-slate-400 block">Estabelecimento</label>
-                    <input type="text" value="${escapeHTML(item.merchant)}" oninput="updateBatchItemField('${item.tempId}', 'merchant', this.value, false)" placeholder="Nome do estabelecimento" class="mt-0.5 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-zion-gold" />
-                  </div>
-
-                  <!-- Categoria -->
-                  <div>
-                    <label class="text-[10px] text-slate-400 block">Categoria</label>
-                    <select onchange="updateBatchItemField('${item.tempId}', 'category', this.value, true)" class="mt-0.5 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-zion-gold">
-                      ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${item.category === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
-                    </select>
-                  </div>
-
-                  <!-- Data + S/ data (ALWAYS visible even for Alimentação!) -->
-                  <div>
-                    <div class="flex items-center justify-between">
-                      <label class="text-[10px] text-slate-400">Data</label>
-                      <label class="inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer select-none">
-                        <input type="checkbox" ${item.noDate ? 'checked' : ''} onchange="updateBatchItemField('${item.tempId}', 'noDate', this.checked, true)" class="rounded text-zion-gold" />
-                        <span>S/ data</span>
-                      </label>
-                    </div>
-                    <input type="date" value="${item.noDate ? '' : escapeHTML(item.date)}" ${item.noDate ? 'disabled' : ''} onchange="updateBatchItemField('${item.tempId}', 'date', this.value, true)" class="mt-0.5 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs ${item.noDate ? 'opacity-40' : ''}" />
-                  </div>
-
-                  <!-- Valor -->
-                  <div>
-                    <label class="text-[10px] ${needsVal ? 'text-red-500 font-bold' : 'text-slate-400'} block">${needsVal ? '⚠️ Preencher Valor (R$)' : 'Valor (R$)'}</label>
-                    <input type="number" step="0.01" value="${item.amount || ''}" onchange="updateBatchItemField('${item.tempId}', 'amount', this.value, true)" placeholder="0,00" class="mt-0.5 w-full rounded-lg bg-white dark:bg-zion-card border ${needsVal ? 'border-red-500' : 'border-slate-200 dark:border-zion-border'} px-2 py-1.5 text-xs font-mono font-bold text-amber-600 dark:text-zion-gold" />
-                  </div>
-                </div>
-
-                <!-- Second row: Meal Type (when food) + Fast Observation/Justification -->
-                <div class="grid grid-cols-1 ${item.category === 'food' ? 'sm:grid-cols-3' : ''} gap-2">
-                  ${item.category === 'food' ? `
-                    <div>
-                      <label class="text-[10px] text-amber-600 dark:text-zion-gold font-semibold block">Tipo de Refeição</label>
-                      <select onchange="updateBatchItemField('${item.tempId}', 'mealType', this.value, true)" class="mt-0.5 w-full rounded-lg bg-white dark:bg-zion-card border border-amber-500/40 px-2 py-1.5 text-xs">
-                        ${Object.entries(MEAL_RULES).map(([k, v]) => `<option value="${k}" ${item.mealType === k ? 'selected' : ''}>${v.icon} ${v.label} (${formatBRL(getMealLimit(k))})</option>`).join('')}
-                      </select>
-                    </div>
-                  ` : ''}
-
-                  <div class="${item.category === 'food' ? 'sm:col-span-2' : ''}">
-                    <label class="text-[10px] ${missingJustification ? 'text-amber-500 font-bold' : 'text-slate-400'} block">
-                      ${missingJustification ? '⚠️ Justificativa do Excedente (Recomendado)' : 'Observação / Justificativa'}
-                    </label>
-                    <input type="text" value="${escapeHTML(item.notes)}" oninput="updateBatchItemField('${item.tempId}', 'notes', this.value, false)" placeholder="${exceedInfo ? 'Explique por que passou do teto da refeição...' : 'Observação opcional...'}" class="mt-0.5 w-full rounded-lg bg-white dark:bg-zion-card border ${missingJustification ? 'border-amber-500' : 'border-slate-200 dark:border-zion-border'} px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-zion-gold" />
-                  </div>
-                </div>
-
-                ${item.category === 'food' && item.mealType === 'excecao' ? `
-                  <div>
-                    <input type="text" value="${escapeHTML(item.customMealLabel || '')}" oninput="updateBatchItemField('${item.tempId}', 'customMealLabel', this.value, false)" placeholder="Descreva a exceção (ex: Almoço + Janta unificados)" class="w-full rounded-lg bg-white dark:bg-zion-card border border-amber-500/40 px-2 py-1.5 text-xs" />
-                  </div>
-                ` : ''}
-
-                <!-- Immediate Meal Cap Alert -->
-                ${exceedInfo ? `
-                  <div class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-700 dark:text-amber-300">
-                    ⚠️ <strong>Passou do teto de ${formatBRL(exceedInfo.limit)}</strong> (Total: ${formatBRL(exceedInfo.projected)} • Excedente: <strong>${formatBRL(exceedInfo.excess)}</strong>). Preencha a justificativa acima!
-                  </div>
-                ` : ''}
-
-                <!-- Immediate Semantic Duplicate Alert -->
-                ${semanticDup ? `
-                  <div class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-[11px] text-rose-600 dark:text-rose-300">
-                    ⚠️ <strong>Possível 2ª foto do mesmo cupom:</strong> Já existe ${semanticDup.source === 'saved' ? 'nota salva no projeto' : 'outra nota neste lote'} com mesmo Valor + Data + Categoria ("${escapeHTML(semanticDup.label)}").
-                  </div>
-                ` : ''}
+              <div>
+                <span class="text-[10px] text-slate-400 block">Categoria</span>
+                <select onchange="state.batchQueue[${idx}].category=this.value; renderBatchQueue()" class="mt-1 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs">
+                  ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${item.category === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+                </select>
               </div>
+
+              <div>
+                <span class="text-[10px] text-slate-400 block">${item.category === 'food' ? 'Refeição' : 'Data'}</span>
+                ${item.category === 'food'
+                  ? `<select onchange="state.batchQueue[${idx}].mealType=this.value" class="mt-1 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs">
+                      ${Object.entries(MEAL_RULES).map(([k, v]) => `<option value="${k}" ${item.mealType === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                    </select>`
+                  : `<input type="date" value="${item.date}" onchange="state.batchQueue[${idx}].date=this.value" class="mt-1 w-full rounded-lg bg-white dark:bg-zion-card border border-slate-200 dark:border-zion-border px-2 py-1.5 text-xs" />`
+                }
+              </div>
+
+              <div>
+                <span class="text-[10px] ${needsVal ? 'text-red-500 font-bold' : 'text-slate-400'} block">${needsVal ? '⚠️ Preencher Valor (R$)' : 'Valor (R$)'}</span>
+                <input type="number" step="0.01" value="${item.amount || ''}" onchange="state.batchQueue[${idx}].amount=Number(this.value)||0; state.batchQueue[${idx}].status='done'; renderBatchQueue()" placeholder="0,00" class="mt-1 w-full rounded-lg bg-white dark:bg-zion-card border ${needsVal ? 'border-red-500' : 'border-slate-200 dark:border-zion-border'} px-2 py-1.5 text-xs font-mono font-bold" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 shrink-0">
+              ${item.status === 'processing' ? `<span class="text-[11px] text-zion-gold font-semibold animate-pulse">Lendo...</span>` : ''}
+              <button type="button" onclick="state.batchQueue.splice(${idx}, 1); renderBatchQueue()" class="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10" title="Remover da fila">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
             </div>
           </div>
         `;
@@ -4438,18 +3679,29 @@ Retorne APENAS um JSON válido sem markdown com:
       safeCreateIcons();
     }
 
-    async function executeSaveBatchItems(proj, validItems, remainingItems) {
+    async function saveAllBatchItems() {
+      const proj = getActiveProject();
+      if (!proj) return;
+
+      const validItems = state.batchQueue.filter(i => Number(i.amount) > 0);
+      const remainingItems = state.batchQueue.filter(i => Number(i.amount) <= 0);
+
+      if (validItems.length === 0) {
+        showToast('Nenhuma nota com valor preenchido para salvar.', 'warning');
+        return;
+      }
+
       for (const item of validItems) {
         await persistExpense(proj.id, {
           id: generateId('exp'),
           category: item.category,
           mealType: item.category === 'food' ? item.mealType : '',
-          customMealLabel: item.category === 'food' && item.mealType === 'excecao' ? (item.customMealLabel || '').trim() : '',
+          customMealLabel: '',
           amount: Number(item.amount),
-          noDate: Boolean(item.noDate || !item.date),
-          date: item.noDate ? '' : (item.date || ''),
-          merchant: (item.merchant || '').trim(),
-          notes: (item.notes || '').trim(),
+          noDate: !item.date,
+          date: item.date || '',
+          merchant: item.merchant.trim(),
+          notes: item.notes || '',
           receiptImage: item.dataUrl,
           fileName: item.fileName,
           fileHash: item.fileHash,
@@ -4470,65 +3722,13 @@ Retorne APENAS um JSON válido sem markdown com:
       }
     }
 
-    async function saveAllBatchItems() {
-      const proj = getActiveProject();
-      if (!proj) return;
-
-      const validItems = state.batchQueue.filter(i => Number(i.amount) > 0);
-      const remainingItems = state.batchQueue.filter(i => Number(i.amount) <= 0);
-
-      if (validItems.length === 0) {
-        showToast('Nenhuma nota com valor preenchido para salvar.', 'warning');
-        return;
-      }
-
-      const semanticAlerts = validItems.filter(item => Boolean(findSemanticDuplicateForBatchItem(item)));
-      if (semanticAlerts.length > 0) {
-        showConfirmDialog(
-          'Possível Duplicidade Semântica no Lote',
-          `Detectamos ${semanticAlerts.length} nota(s) na fila com o mesmo Valor + mesma Data + mesma Categoria de outro lançamento já existente (possível 2ª foto do mesmo cupom). Deseja salvar todas mesmo assim?`,
-          () => executeSaveBatchItems(proj, validItems, remainingItems)
-        );
-        return;
-      }
-
-      await executeSaveBatchItems(proj, validItems, remainingItems);
-    }
-
-    // ==================== LIGHTBOX BLINDADO & CLIPBOARD ====================
+    // ==================== LIGHTBOX & CLIPBOARD ====================
     function openLightbox(src, caption = '') {
       if (!src) return;
       document.getElementById('lightbox-img').src = src;
       document.getElementById('lightbox-caption').textContent = caption;
       document.getElementById('lightbox-modal').classList.remove('hidden');
       safeCreateIcons();
-    }
-
-    function openExpenseLightbox(expenseId) {
-      let exp = state.expenses.find(e => e.id === expenseId);
-      if (!exp) {
-        for (const list of Object.values(state.localExpensesByProject)) {
-          if (Array.isArray(list)) {
-            exp = list.find(e => e.id === expenseId);
-            if (exp) break;
-          }
-        }
-      }
-      if (!exp || !exp.receiptImage) return;
-      const catLabel = CATEGORIES[exp.category]?.label || 'Comprovante';
-      openLightbox(exp.receiptImage, exp.merchant || catLabel);
-    }
-
-    function openBatchLightbox(tempId) {
-      const item = state.batchQueue.find(i => i.tempId === tempId);
-      if (!item || !item.dataUrl) return;
-      openLightbox(item.dataUrl, item.merchant || item.fileName || 'Comprovante');
-    }
-
-    function openCurrentReceiptLightbox() {
-      if (!state.currentReceiptDataUrl) return;
-      const caption = document.getElementById('exp-merchant')?.value?.trim() || state.currentReceiptFileName || 'Comprovante';
-      openLightbox(state.currentReceiptDataUrl, caption);
     }
 
     function closeLightbox() {
@@ -4610,10 +3810,10 @@ Retorne APENAS um JSON válido sem markdown com:
     }
 
     // ==================== BOOTSTRAP ====================
-    async function bootApp() {
+    function bootApp() {
       applyTheme(state.theme, false);
       renderBrandLogos();
-      await loadLocalStore();
+      loadLocalStore();
       renderAll();
       safeCreateIcons();
       setTimeout(safeCreateIcons, 600);

@@ -3614,43 +3614,59 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       return !n || /^(image|screenshot|captura|blob|pasted)\.(png|jpe?g|webp)$/i.test(n);
     }
 
+    // Compatível com hashes SHA-256 completos (64 chars) e legados (24 chars)
+    function isSameFileHash(h1, h2) {
+      if (!h1 || !h2) return false;
+      return h1 === h2 || (h1.length >= 24 && h2.length >= 24 && (h1.startsWith(h2) || h2.startsWith(h1)));
+    }
+
+    // Assinatura criptográfica SHA-256 do arquivo bruto (0 tokens — detecta cópias mesmo renomeadas)
     async function computeFileHash(file) {
       try {
         if (window.crypto?.subtle && file?.arrayBuffer) {
           const buf = await file.arrayBuffer();
           const digest = await crypto.subtle.digest('SHA-256', buf);
-          return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+          return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
         }
       } catch {}
-      return `${normalizeFileName(file?.name)}_${file?.size || 0}_${file?.lastModified || 0}`;
+      return `fallback_${normalizeFileName(file?.name)}_${file?.size || 0}_${file?.lastModified || 0}`;
     }
 
-    // Fast 64-bit perceptual difference hash (dHash) — runs locally in ~5ms (0 tokens)
+    // Impressão digital visual em canvas 16x16 escala de cinza (256 bits = 64 hex, 0 tokens)
+    // Resiliente a recompactação de WhatsApp/redimensionamento
     function computeVisualHash(dataUrl) {
       return new Promise((resolve) => {
         if (!dataUrl) return resolve('');
         const img = new Image();
         img.onload = () => {
           try {
+            const size = 16;
             const canvas = document.createElement('canvas');
-            canvas.width = 9;
-            canvas.height = 8;
+            canvas.width = size;
+            canvas.height = size;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, 9, 8);
-            const d = ctx.getImageData(0, 0, 9, 8).data;
-            let bits = '';
-            for (let y = 0; y < 8; y++) {
-              for (let x = 0; x < 8; x++) {
-                const idxL = (y * 9 + x) * 4;
-                const idxR = (y * 9 + x + 1) * 4;
-                const lumL = 0.299 * d[idxL] + 0.587 * d[idxL + 1] + 0.114 * d[idxL + 2];
-                const lumR = 0.299 * d[idxR] + 0.587 * d[idxR + 1] + 0.114 * d[idxR + 2];
-                bits += lumL > lumR ? '1' : '0';
-              }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, size, size);
+            ctx.drawImage(img, 0, 0, size, size);
+            const d = ctx.getImageData(0, 0, size, size).data;
+
+            const lums = new Float32Array(size * size);
+            let sum = 0;
+            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              lums[p] = lum;
+              sum += lum;
             }
+            const avg = sum / lums.length;
+
             let hex = '';
-            for (let i = 0; i < 64; i += 4) {
-              hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+            for (let i = 0; i < lums.length; i += 4) {
+              const nibble =
+                ((lums[i] >= avg ? 1 : 0) << 3) |
+                ((lums[i + 1] >= avg ? 1 : 0) << 2) |
+                ((lums[i + 2] >= avg ? 1 : 0) << 1) |
+                (lums[i + 3] >= avg ? 1 : 0);
+              hex += nibble.toString(16);
             }
             resolve(hex);
           } catch {
@@ -3675,63 +3691,208 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       return dist;
     }
 
+    // Gera visualHash 16x16 sob demanda para notas antigas já salvas sem esse campo (ou com formato legado)
     async function getExpenseVisualHash(exp) {
-      if (exp.visualHash) return exp.visualHash;
-      if (!exp.imageData) return '';
-      if (visualHashCache.has(exp.id)) return visualHashCache.get(exp.id);
+      if (exp?.visualHash && exp.visualHash.length === 64) return exp.visualHash;
+      if (!exp?.imageData) return '';
+      const cacheKey = `${exp.id || ''}_${exp.imageData.length}_${exp.imageData.slice(-24)}`;
+      if (visualHashCache.has(cacheKey)) return visualHashCache.get(cacheKey);
       const vh = await computeVisualHash(exp.imageData);
-      visualHashCache.set(exp.id, vh);
+      if (vh) visualHashCache.set(cacheKey, vh);
       return vh;
     }
 
+    // Coleta notas de OUTROS projetos/viagens para a Camada 4 (Anti-Glosa)
+    async function getOtherProjectsExpensesList() {
+      const results = [];
+      for (const proj of state.projects) {
+        if (proj.id === state.activeProjectId) continue;
+        let list = [];
+        if (state.firebaseEnabled && state.user) {
+          try {
+            const expCol = collection(state.db, 'artifacts', state.appId, 'users', state.user.uid, 'projects', proj.id, 'expenses');
+            const snap = await getDocs(expCol);
+            snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          } catch (err) {
+            console.warn('Erro ao consultar notas de outra viagem:', proj.id, err);
+          }
+        } else {
+          list = state.localExpensesByProject[proj.id] || [];
+        }
+        for (const item of list) {
+          results.push({
+            source: 'other_project',
+            projectId: proj.id,
+            projectTitle: proj.title || 'Outra viagem',
+            clientName: proj.clientName || '',
+            item
+          });
+        }
+      }
+      return results;
+    }
+
+    // Abre uma nota já salva mesmo que pertença a outro projeto/viagem
+    function openSavedExpenseAcrossProjects(projectId, expenseId) {
+      if (!projectId || projectId === state.activeProjectId) {
+        openExpenseModal(expenseId);
+        return;
+      }
+      selectProject(projectId);
+      if (!state.firebaseEnabled) {
+        openExpenseModal(expenseId);
+        return;
+      }
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if (state.expenses.some(e => e.id === expenseId)) {
+          clearInterval(timer);
+          openExpenseModal(expenseId);
+        } else if (tries >= 20) {
+          clearInterval(timer);
+          closeModal('expense-modal');
+          showToast('Viagem aberta. Localize a nota na lista de lançamentos.', 'info');
+        }
+      }, 100);
+    }
+
     /**
-     * Checks if a file is already in the active project (or optional extra list) BEFORE calling any AI.
-     * Matches by: 1) filename, 2) SHA-256 file hash, 3) exact imageData or perceptual visualHash (catches older saved notes too!).
+     * Validador de duplicidade pré-IA em 4 camadas (0 tokens):
+     * Camada 1: Nome do arquivo no projeto atual
+     * Camada 2: SHA-256 ou visualHash (16x16) no projeto atual (incluindo notas antigas via base64)
+     * Camada 3: Duplicidade intra-lote (dentro da seleção atual antes da fila da IA)
+     * Camada 4: Entre viagens / Anti-Glosa (SHA-256 ou visualHash em outro projeto/cliente)
      */
-    async function findDuplicateExpense(file, lightDataUrl = null, excludeExpenseId = null, extraItems = []) {
+    async function findDuplicateExpense(file, lightDataUrl = null, excludeExpenseId = null, extraItems = [], preloadedOtherProjects = null) {
       const fName = file?.name || '';
       const normName = normalizeFileName(fName);
       const genericName = isGenericPastedFileName(fName);
-      const candidates = [
-        ...state.expenses.filter(e => e.id !== excludeExpenseId).map(e => ({ source: 'project', item: e })),
-        ...extraItems.map(it => ({ source: 'batch', item: it }))
-      ];
+      const currentExpenses = state.expenses.filter(e => e.id !== excludeExpenseId);
+      const VISUAL_THRESHOLD = 14; // até 14/256 bits de diferença (~94,5% similaridade visual)
 
-      // 1) Instant check by fileName (no image decoding needed!)
+      // CAMADA 1: Nome do arquivo já existente no projeto atual
       if (!genericName) {
-        for (const c of candidates) {
-          if (c.item.fileName && normalizeFileName(c.item.fileName) === normName) {
-            return { reason: 'nome do arquivo', ...c };
+        for (const exp of currentExpenses) {
+          if (exp.fileName && normalizeFileName(exp.fileName) === normName) {
+            return { layer: 1, source: 'project', reason: 'mesmo nome de arquivo no projeto atual', item: exp };
+          }
+        }
+        // CAMADA 3 (rápida): Mesmo nome repetido dentro do lote atual
+        for (const it of extraItems) {
+          if (it.fileName && normalizeFileName(it.fileName) === normName) {
+            return { layer: 3, source: 'batch', reason: 'arquivo repetido dentro deste lote (nome)', item: it };
           }
         }
       }
 
-      // 2) Exact byte hash check (catches renamed duplicates)
+      // Hash criptográfico SHA-256 do arquivo bruto
       const fileHash = file ? await computeFileHash(file) : null;
+
       if (fileHash) {
-        for (const c of candidates) {
-          if (c.item.fileHash && c.item.fileHash === fileHash) {
-            return { reason: 'arquivo idêntico', fileHash, ...c };
+        // CAMADA 2 (SHA-256): Arquivo idêntico no projeto atual (mesmo renomeado)
+        for (const exp of currentExpenses) {
+          if (isSameFileHash(exp.fileHash, fileHash)) {
+            return { layer: 2, source: 'project', reason: 'arquivo idêntico (SHA-256)', fileHash, item: exp };
+          }
+        }
+        // CAMADA 3 (SHA-256): Arquivo repetido dentro do lote atual
+        for (const it of extraItems) {
+          if (isSameFileHash(it.fileHash, fileHash)) {
+            return { layer: 3, source: 'batch', reason: 'arquivo repetido dentro deste lote (SHA-256)', fileHash, item: it };
           }
         }
       }
 
-      // 3) Image / visual fingerprint check (also catches notes imported BEFORE this update!)
+      // Carrega notas de outras viagens para a Camada 4 (Anti-Glosa)
+      const otherEntries = preloadedOtherProjects !== null
+        ? preloadedOtherProjects
+        : await getOtherProjectsExpensesList();
+
+      if (fileHash) {
+        // CAMADA 4 (SHA-256): Mesmo arquivo já lançado em outro projeto/cliente
+        for (const entry of otherEntries) {
+          if (isSameFileHash(entry.item.fileHash, fileHash)) {
+            return {
+              layer: 4,
+              source: 'other_project',
+              reason: 'arquivo idêntico já usado em outra viagem (SHA-256)',
+              fileHash,
+              projectId: entry.projectId,
+              projectTitle: entry.projectTitle,
+              clientName: entry.clientName,
+              item: entry.item
+            };
+          }
+        }
+      }
+
+      // Comparação visual 16x16 escala de cinza (detecta WhatsApp/recompactação e notas antigas sem visualHash)
       if (lightDataUrl) {
         const vHash = await computeVisualHash(lightDataUrl);
-        for (const c of candidates) {
-          if (c.item.imageData && c.item.imageData === lightDataUrl) {
-            return { reason: 'imagem idêntica já salva', fileHash, visualHash: vHash, ...c };
+
+        // CAMADA 2 (Visual): Projeto atual
+        for (const exp of currentExpenses) {
+          if (exp.imageData && exp.imageData === lightDataUrl) {
+            return { layer: 2, source: 'project', reason: 'imagem idêntica já salva no projeto atual', fileHash, visualHash: vHash, item: exp };
           }
-          if (vHash && c.item.imageData) {
-            const existingVHash = c.source === 'project'
-              ? await getExpenseVisualHash(c.item)
-              : (c.item.visualHash || await computeVisualHash(c.item.imageData));
-            if (existingVHash && hammingDistanceHex(vHash, existingVHash) <= 1) {
-              return { reason: 'mesma foto/print já incluso', fileHash, visualHash: vHash, ...c };
+          if (vHash && (exp.visualHash?.length === 64 || exp.imageData)) {
+            const existingVHash = await getExpenseVisualHash(exp);
+            if (existingVHash && hammingDistanceHex(vHash, existingVHash) <= VISUAL_THRESHOLD) {
+              return { layer: 2, source: 'project', reason: 'mesma foto/print já salva no projeto atual (visual)', fileHash, visualHash: vHash, item: exp };
             }
           }
         }
+
+        // CAMADA 3 (Visual): Intra-lote
+        for (const it of extraItems) {
+          if (it.imageData && it.imageData === lightDataUrl) {
+            return { layer: 3, source: 'batch', reason: 'imagem repetida dentro deste lote', fileHash, visualHash: vHash, item: it };
+          }
+          if (vHash && (it.visualHash?.length === 64 || it.imageData)) {
+            const existingVHash = (it.visualHash && it.visualHash.length === 64)
+              ? it.visualHash
+              : await computeVisualHash(it.imageData);
+            if (existingVHash && hammingDistanceHex(vHash, existingVHash) <= VISUAL_THRESHOLD) {
+              return { layer: 3, source: 'batch', reason: 'foto/print repetido dentro deste lote (visual)', fileHash, visualHash: vHash, item: it };
+            }
+          }
+        }
+
+        // CAMADA 4 (Visual): Entre viagens / Anti-Glosa
+        for (const entry of otherEntries) {
+          const exp = entry.item;
+          if (exp.imageData && exp.imageData === lightDataUrl) {
+            return {
+              layer: 4,
+              source: 'other_project',
+              reason: 'imagem idêntica já usada em outra viagem',
+              fileHash,
+              visualHash: vHash,
+              projectId: entry.projectId,
+              projectTitle: entry.projectTitle,
+              clientName: entry.clientName,
+              item: exp
+            };
+          }
+          if (vHash && (exp.visualHash?.length === 64 || exp.imageData)) {
+            const existingVHash = await getExpenseVisualHash(exp);
+            if (existingVHash && hammingDistanceHex(vHash, existingVHash) <= VISUAL_THRESHOLD) {
+              return {
+                layer: 4,
+                source: 'other_project',
+                reason: 'mesma foto/print já usada em outra viagem (visual)',
+                fileHash,
+                visualHash: vHash,
+                projectId: entry.projectId,
+                projectTitle: entry.projectTitle,
+                clientName: entry.clientName,
+                item: exp
+              };
+            }
+          }
+        }
+
         return { match: null, fileHash, visualHash: vHash };
       }
 
@@ -3754,7 +3915,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         compressImage(file, 1000, 0.72)
       ]);
 
-      // Zero-token duplicate pre-check BEFORE invoking AI/OCR
+      // Pré-validação em 4 camadas (0 tokens) ANTES de acionar Gemini, Groq ou Tesseract
       const dupCheck = await findDuplicateExpense(file, lightDataUrl, editingId);
       const fileHash = dupCheck?.fileHash || await computeFileHash(file);
       const visualHash = dupCheck?.visualHash || await computeVisualHash(lightDataUrl);
@@ -3773,23 +3934,38 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
 
       if (dupCheck && dupCheck.item) {
         const existing = dupCheck.item;
+        const titleEl = dupBanner?.querySelector('.font-bold');
         const detailEl = document.getElementById('duplicate-warning-detail');
         const openBtn = document.getElementById('btn-open-existing-dup');
-        if (detailEl) {
-          detailEl.innerHTML = `O arquivo <b>${escapeHTML(file.name || 'imagem')}</b> (${escapeHTML(dupCheck.reason)}) já está cadastrado como <b>${escapeHTML(existing.merchant || 'Comprovante')}</b> — <b>${formatBRL(existing.amount)}</b> (${formatDateBR(existing.date)}).`;
+
+        if (dupCheck.source === 'other_project') {
+          if (titleEl) titleEl.textContent = 'Alerta Anti-Glosa: comprovante já usado em outra viagem!';
+          if (detailEl) {
+            detailEl.innerHTML = `O arquivo <b>${escapeHTML(file.name || 'imagem')}</b> (${escapeHTML(dupCheck.reason)}) já foi lançado no projeto <b>${escapeHTML(dupCheck.projectTitle)}</b>${dupCheck.clientName ? ` (${escapeHTML(dupCheck.clientName)})` : ''} como <b>${escapeHTML(existing.merchant || 'Comprovante')}</b> — <b>${formatBRL(existing.amount)}</b> (${formatDateBR(existing.date)}).`;
+          }
+          if (openBtn) {
+            openBtn.onclick = () => openSavedExpenseAcrossProjects(dupCheck.projectId, existing.id);
+          }
+          showToast(`Alerta Anti-Glosa: foto já usada em "${dupCheck.projectTitle}" (0 tokens gastos).`, 'warning');
+        } else {
+          if (titleEl) titleEl.textContent = 'Arquivo já adicionado ao projeto!';
+          if (detailEl) {
+            detailEl.innerHTML = `O arquivo <b>${escapeHTML(file.name || 'imagem')}</b> (${escapeHTML(dupCheck.reason)}) já está cadastrado como <b>${escapeHTML(existing.merchant || 'Comprovante')}</b> — <b>${formatBRL(existing.amount)}</b> (${formatDateBR(existing.date)}).`;
+          }
+          if (openBtn) {
+            openBtn.onclick = () => openExpenseModal(existing.id);
+          }
+          showToast('Arquivo já adicionado ao projeto! Análise de IA pausada (0 tokens).', 'warning');
         }
-        if (openBtn) {
-          openBtn.onclick = () => openExpenseModal(existing.id);
-        }
+
         if (dupBanner) dupBanner.classList.remove('hidden');
-        showToast('Arquivo já adicionado ao projeto! Análise de IA ignorada (0 tokens).', 'warning');
         lucide.createIcons();
         return;
       }
 
       await analyzeReceiptHybrid();
     }
-
+    
     window.handleReceiptUpload = async function(e) {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -4415,18 +4591,51 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       saveExpenseForm(null, true);
     };
 
-    window.saveExpenseForm = async function(e, openNext = false) {
+window.saveExpenseForm = async function(e, openNext = false) {
       if (e) e.preventDefault();
       const project = getActiveProject();
       if (!project) return;
 
+      const editingId = document.getElementById('exp-id').value || '';
       const cat = document.getElementById('exp-category').value;
+      const amount = Number(document.getElementById('exp-amount').value || 0);
       const noDate = document.getElementById('exp-no-date').checked;
+      const expDate = noDate ? '' : (document.getElementById('exp-date').value || '');
+
+      // Camada 5: Validação semântica ao salvar (Valor + Data + Categoria idênticos no mesmo projeto)
+      if (!noDate && expDate) {
+        const semanticDup = state.expenses.find(item =>
+          item.id !== editingId &&
+          item.date === expDate &&
+          item.category === cat &&
+          Math.abs(Number(item.amount || 0) - amount) < 0.005
+        );
+        if (semanticDup) {
+          const confirmMsg =
+            `Possível lançamento duplicado!\n\n` +
+            `Já existe nesta viagem uma nota com o mesmo Valor, Data e Categoria:\n` +
+            `• Valor: ${formatBRL(semanticDup.amount)}\n` +
+            `• Data: ${formatDateBR(semanticDup.date)}\n` +
+            `• Categoria: ${semanticDup.category}\n` +
+            `• Estabelecimento: ${semanticDup.merchant || 'Sem nome'}\n\n` +
+            `Deseja salvar este lançamento mesmo assim?`;
+          if (!window.confirm(confirmMsg)) {
+            return;
+          }
+        }
+      }
+
+      // Garante visualHash 16x16 atualizado quando houver imagem anexada
+      let visualHash = state.tempReceiptMeta?.visualHash || null;
+      if (state.tempReceiptImage && (!visualHash || visualHash.length !== 64)) {
+        visualHash = await computeVisualHash(state.tempReceiptImage);
+      }
+
       const exp = {
-        id: document.getElementById('exp-id').value || uid(),
+        id: editingId || uid(),
         category: cat,
-        amount: Number(document.getElementById('exp-amount').value || 0),
-        date: noDate ? '' : (document.getElementById('exp-date').value || ''),
+        amount,
+        date: expDate,
         merchant: document.getElementById('exp-merchant').value.trim(),
         mealType: cat === 'Alimentação' ? document.getElementById('exp-meal-type').value : null,
         customMealLabel: (cat === 'Alimentação' && document.getElementById('exp-meal-type').value === 'Exceção / Personalizado')
@@ -4442,7 +4651,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
         fileName: state.tempReceiptMeta?.fileName || null,
         fileSize: state.tempReceiptMeta?.fileSize || null,
         fileHash: state.tempReceiptMeta?.fileHash || null,
-        visualHash: state.tempReceiptMeta?.visualHash || null,
+        visualHash,
         createdAt: Date.now()
       };
 
@@ -4489,30 +4698,42 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       let skippedCount = 0;
       const toProcess = [];
 
-      // PHASE 1: Instant zero-token duplicate scan across ALL selected files before calling AI!
+      const formatMatchedLabel = (dup) => {
+        if (dup.source === 'other_project') {
+          return `Outra viagem: "${dup.projectTitle}"${dup.clientName ? ` (${dup.clientName})` : ''} → ${dup.item.merchant || 'Nota'} • ${formatBRL(dup.item.amount)} (${formatDateBR(dup.item.date)})`;
+        }
+        if (dup.source === 'batch') {
+          return `Repetido na seleção atual (${dup.item.fileName || dup.item.merchant || 'fila acima'})`;
+        }
+        return `${dup.item.merchant || 'Nota'} • ${formatBRL(dup.item.amount)} (${formatDateBR(dup.item.date)})`;
+      };
+
+      // FASE 1: Varredura em 4 camadas (Nome, SHA-256/Visual, Intra-lote e Outras viagens) — 0 tokens
       prog.textContent = `Verificando duplicados em ${files.length} arquivo(s) (0 tokens)...`;
+      const otherProjectsExpenses = await getOtherProjectsExpensesList();
+
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
 
-        // Fast check by filename/hash BEFORE compressing
-        const fastDup = await findDuplicateExpense(file, null, null, state.batchQueue);
+        // Checagem rápida por Nome e SHA-256 (Camadas 1, 2, 3 e 4) antes mesmo de comprimir
+        const fastDup = await findDuplicateExpense(file, null, null, state.batchQueue, otherProjectsExpenses);
         if (fastDup && fastDup.item) {
           skippedCount++;
           state.batchDuplicates.push({
             dupId: uid(),
             file,
             fileName: file.name,
+            layer: fastDup.layer,
+            source: fastDup.source,
             reason: fastDup.reason,
-            matchedLabel: fastDup.source === 'project'
-              ? `${fastDup.item.merchant || 'Nota'} • ${formatBRL(fastDup.item.amount)} (${formatDateBR(fastDup.item.date)})`
-              : 'Já está na fila acima'
+            matchedLabel: formatMatchedLabel(fastDup)
           });
           continue;
         }
 
         const [hd, light] = await Promise.all([compressImage(file, 1600, 0.90), compressImage(file, 1000, 0.72)]);
-        // Visual check catches notes saved BEFORE this update (without fileName)!
-        const deepDup = await findDuplicateExpense(file, light, null, state.batchQueue);
+        // Checagem visual 16x16 (pega recompactados do WhatsApp, intra-lote e notas antigas sem visualHash)
+        const deepDup = await findDuplicateExpense(file, light, null, state.batchQueue, otherProjectsExpenses);
         if (deepDup && deepDup.item) {
           skippedCount++;
           state.batchDuplicates.push({
@@ -4521,10 +4742,10 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
             hd,
             light,
             fileName: file.name,
+            layer: deepDup.layer,
+            source: deepDup.source,
             reason: deepDup.reason,
-            matchedLabel: deepDup.source === 'project'
-              ? `${deepDup.item.merchant || 'Nota'} • ${formatBRL(deepDup.item.amount)} (${formatDateBR(deepDup.item.date)})`
-              : 'Já está na fila acima'
+            matchedLabel: formatMatchedLabel(deepDup)
           });
           continue;
         }
@@ -4554,22 +4775,22 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       renderBatchQueue();
 
       if (toProcess.length === 0) {
-        prog.textContent = `Todos os ${skippedCount} arquivo(s) já estavam no projeto (0 tokens gastos).`;
-        showToast(`${skippedCount} arquivo(s) já adicionado(s) ao projeto — nenhuma chamada de IA foi gasta!`, 'info');
+        prog.textContent = `Todos os ${skippedCount} arquivo(s) foram identificados como duplicados (0 tokens gastos).`;
+        showToast(`${skippedCount} arquivo(s) já adicionado(s) — ignorados com 0 tokens gastos!`, 'info');
         e.target.value = '';
         return;
       }
 
       if (skippedCount > 0) {
-        showToast(`${skippedCount} já estavam no projeto (ignorados). Lendo apenas as ${toProcess.length} nota(s) nova(s)!`, 'info');
+        showToast(`${skippedCount} duplicado(s) ignorado(s) (0 tokens). Processando somente as ${toProcess.length} nota(s) inédita(s)!`, 'info');
       }
 
-      // PHASE 2: Run AI/OCR ONLY on brand-new receipts
+      // FASE 2: Envia para a IA/OCR SOMENTE os arquivos inéditos
       for (let i = 0; i < toProcess.length; i++) {
         const item = toProcess[i];
         item.status = 'Lendo...';
         renderBatchQueue();
-        prog.textContent = `Processando nova nota ${i + 1} de ${toProcess.length}${skippedCount ? ` (${skippedCount} já inclusas ignoradas)` : ''}...`;
+        prog.textContent = `Processando nota inédita ${i + 1} de ${toProcess.length}${skippedCount ? ` (${skippedCount} duplicada(s) ignoradas)` : ''}...`;
 
         const parsed = await extractReceiptDataHybrid(item.imageHD);
         if (parsed && (parsed.valor || parsed.estabelecimento)) {
@@ -4584,14 +4805,13 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           item.status = 'Revisar';
         }
         renderBatchQueue();
-        // Gentle pause between batch requests to respect free-tier RPM limits
         if (i < toProcess.length - 1) {
           await new Promise(r => setTimeout(r, 1200));
         }
       }
 
       const missingVal = toProcess.filter(it => !(Number(it.amount) > 0)).length;
-      prog.textContent = `Concluído: ${toProcess.length} nova(s) processada(s)${skippedCount ? ` • ${skippedCount} duplicada(s) ignorada(s)` : ''}${missingVal ? ` • ${missingVal} precisa(m) de valor` : ''}.`;
+      prog.textContent = `Concluído: ${toProcess.length} inédita(s) processada(s)${skippedCount ? ` • ${skippedCount} duplicada(s) ignorada(s)` : ''}${missingVal ? ` • ${missingVal} precisa(m) de valor` : ''}.`;
       e.target.value = '';
     };
 
@@ -4641,7 +4861,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       if (!list) return;
 
       const missingCount = state.batchQueue.filter(it => !(Number(it.amount) > 0)).length;
-      summary.textContent = `${state.batchQueue.length} nova(s) na fila${missingCount ? ` (${missingCount} sem valor)` : ''}${state.batchDuplicates.length ? ` • ${state.batchDuplicates.length} já inclusa(s)` : ''}`;
+      summary.textContent = `${state.batchQueue.length} inédita(s) na fila${missingCount ? ` (${missingCount} sem valor)` : ''}${state.batchDuplicates.length ? ` • ${state.batchDuplicates.length} duplicada(s) ignorada(s)` : ''}`;
       document.getElementById('btn-save-batch').disabled = state.batchQueue.length === 0;
 
       if (dupBox) {
@@ -4650,13 +4870,14 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
           dupBox.innerHTML = `
             <details class="rounded-xl bg-amber-500/10 border border-amber-500/40 p-3 text-xs">
               <summary class="cursor-pointer font-bold text-amber-600 dark:text-amber-400 flex items-center justify-between select-none">
-                <span>⏭️ ${state.batchDuplicates.length} arquivo(s) já adicionado(s) ao projeto — ignorados (0 tokens gastos)</span>
+                <span>⏭️ ${state.batchDuplicates.length} arquivo(s) já adicionado(s) — ignorados com 0 tokens gastos</span>
                 <span class="text-[10px] underline">Ver lista</span>
               </summary>
-              <div class="mt-2.5 space-y-1.5 max-h-40 overflow-y-auto pr-1">
+              <div class="mt-2.5 space-y-1.5 max-h-44 overflow-y-auto pr-1">
                 ${state.batchDuplicates.map(d => `
-                  <div class="flex flex-wrap items-center justify-between gap-2 bg-white/70 dark:bg-[#14161A]/80 rounded-lg px-2.5 py-1.5 border border-amber-500/20">
+                  <div class="flex flex-wrap items-center justify-between gap-2 bg-white/70 dark:bg-[#14161A]/80 rounded-lg px-2.5 py-1.5 border ${d.source === 'other_project' ? 'border-red-500/40' : 'border-amber-500/20'}">
                     <div class="min-w-0">
+                      ${d.source === 'other_project' ? `<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-red-500/15 text-red-500 font-bold text-[10px]">ANTI-GLOSA</span>` : ''}
                       <span class="font-mono font-semibold text-[11px]">📎 ${escapeHTML(d.fileName)}</span>
                       <span class="text-[10px] text-slate-500 dark:text-slate-400 ml-1.5">(${escapeHTML(d.reason)} → ${escapeHTML(d.matchedLabel)})</span>
                     </div>
@@ -4673,7 +4894,7 @@ Retorne ESTRITAMENTE um JSON válido com as chaves:
       }
 
       if (state.batchQueue.length === 0) {
-        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">${state.batchDuplicates.length > 0 ? 'Nenhuma nota nova para importar — todos os arquivos selecionados já constam no projeto.' : 'Selecione várias fotos ou prints acima para iniciar o processamento automático.'}</div>`;
+        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">${state.batchDuplicates.length > 0 ? 'Nenhuma nota inédita para importar — todos os arquivos selecionados já constam no histórico.' : 'Selecione várias fotos ou prints acima para iniciar o processamento automático.'}</div>`;
         lucide.createIcons();
         return;
       }

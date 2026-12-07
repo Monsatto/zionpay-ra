@@ -2141,7 +2141,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         ? `${project.kmEnd - project.kmStart} km (${project.kmStart} → ${project.kmEnd})`
         : null;
 
-      // Group receipt images into rows of 2 for crisp A4 table pagination (never slices a card)
+      // Agrupa comprovantes em pares (2 colunas por linha) para evitar cortes entre páginas A4
       const imageItems = items.map((e, i) => ({ e, num: i + 1 })).filter(x => x.e.imageData);
       const imageRows = [];
       for (let i = 0; i < imageItems.length; i += 2) {
@@ -2149,210 +2149,228 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       }
 
       const rootStyle = forPDF
-        ? 'width:726px;max-width:726px;box-sizing:border-box;background:#ffffff;color:#0f172a;padding:14px 16px;font-family:Inter,Arial,sans-serif;font-size:11px;line-height:1.4;margin:0;'
-        : 'width:100%;box-sizing:border-box;background:#ffffff;color:#0f172a;padding:24px;font-family:Inter,Arial,sans-serif;font-size:11.5px;line-height:1.45;';
+        ? 'width:726px;max-width:726px;box-sizing:border-box;background:#ffffff;color:#111827;padding:12px 14px;font-family:Inter,Arial,sans-serif;font-size:11px;line-height:1.4;margin:0;overflow:hidden;'
+        : 'width:100%;box-sizing:border-box;background:#ffffff;color:#111827;padding:24px;font-family:Inter,Arial,sans-serif;font-size:11.5px;line-height:1.45;';
+
+      const cellWrap = 'overflow-wrap:break-word;word-break:break-word;box-sizing:border-box;';
 
       return `
         <div style="${rootStyle}">
-          <!-- Report Header (Table layout for 100% html2canvas alignment accuracy) -->
-          <table style="width:100%;border-collapse:collapse;border-bottom:2px solid #FFBE00;margin-bottom:14px;">
+          <!-- Cabeçalho Oficial -->
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;border-bottom:2px solid #FFBE00;margin-bottom:14px;">
             <tr>
-              ${f.includeZionLogo ? `<td style="width:160px;vertical-align:middle;padding:0 12px 10px 0;">${zionLogoHTML}</td>` : ''}
-              <td style="vertical-align:middle;padding:0 8px 10px 0;">
-                <div style="font-size:15px;font-weight:800;color:#0f172a;letter-spacing:-0.2px;line-height:1.25;">RELATÓRIO DE PRESTAÇÃO DE CONTAS (RA)</div>
-                <div style="font-size:11px;color:#475569;margin-top:2px;word-break:break-word;">${escapeHTML(project.title)}${project.code ? ` • ${escapeHTML(project.code)}` : ''}</div>
+              ${f.includeZionLogo ? `<td style="width:24%;vertical-align:middle;padding:0 10px 10px 0;${cellWrap}">${zionLogoHTML}</td>` : ''}
+              <td style="width:${f.includeZionLogo ? '56%' : '80%'};vertical-align:middle;padding:0 8px 10px 0;${cellWrap}">
+                <div style="font-size:15px;font-weight:800;color:#111827;letter-spacing:-0.2px;line-height:1.25;">RELATÓRIO DE PRESTAÇÃO DE CONTAS (RA)</div>
+                <div style="font-size:11px;color:#475569;margin-top:2px;${cellWrap}">${escapeHTML(project.title)}${project.code ? ` • ${escapeHTML(project.code)}` : ''}</div>
               </td>
-              <td style="width:120px;vertical-align:middle;text-align:right;padding:0 0 10px 8px;">
+              <td style="width:20%;vertical-align:middle;text-align:right;padding:0 0 10px 8px;${cellWrap}">
                 ${f.includeClientLogo && project.clientLogo
-                  ? `<img src="${project.clientLogo}" alt="Logo Cliente" style="height:42px;max-width:115px;object-fit:contain;margin-left:auto;display:block;" />`
-                  : `<div style="font-size:10px;color:#64748b;">Emissão:<br><b style="color:#0f172a;">${new Date().toLocaleDateString('pt-BR')}</b></div>`
+                  ? `<img src="${project.clientLogo}" alt="Logo Cliente" style="height:42px;max-width:100%;object-fit:contain;margin-left:auto;display:block;" />`
+                  : `<div style="font-size:10px;color:#64748b;">Emissão:<br><b style="color:#111827;">${new Date().toLocaleDateString('pt-BR')}</b></div>`
                 }
               </td>
             </tr>
           </table>
 
-          <!-- Metadata Grid (4 fixed columns) -->
-          <table style="width:100%;table-layout:fixed;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;">
+          <!-- Metadados do Projeto (4 colunas fixas = 100%) -->
+          <table class="print-break-avoid" style="width:100%;table-layout:fixed;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;break-inside:avoid;page-break-inside:avoid;">
             <tr>
-              <td style="width:25%;padding:8px 10px;vertical-align:top;border-right:1px solid #e2e8f0;word-break:break-word;">
+              <td style="width:25%;padding:8px 9px;vertical-align:top;border-right:1px solid #e2e8f0;${cellWrap}">
                 <div style="font-size:9px;color:#64748b;font-weight:700;text-transform:uppercase;">Cliente</div>
-                <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;">${escapeHTML(project.clientName)}</div>
+                <div style="font-size:11px;font-weight:700;color:#111827;margin-top:2px;">${escapeHTML(project.clientName)}</div>
               </td>
-              <td style="width:25%;padding:8px 10px;vertical-align:top;border-right:1px solid #e2e8f0;word-break:break-word;">
+              <td style="width:25%;padding:8px 9px;vertical-align:top;border-right:1px solid #e2e8f0;${cellWrap}">
                 <div style="font-size:9px;color:#64748b;font-weight:700;text-transform:uppercase;">Consultor</div>
-                <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;">${escapeHTML(project.consultantName)}</div>
+                <div style="font-size:11px;font-weight:700;color:#111827;margin-top:2px;">${escapeHTML(project.consultantName)}</div>
               </td>
-              <td style="width:25%;padding:8px 10px;vertical-align:top;border-right:1px solid #e2e8f0;word-break:break-word;">
+              <td style="width:25%;padding:8px 9px;vertical-align:top;border-right:1px solid #e2e8f0;${cellWrap}">
                 <div style="font-size:9px;color:#64748b;font-weight:700;text-transform:uppercase;">Período</div>
-                <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;">${formatDateBR(project.startDate)} a ${formatDateBR(project.endDate)}</div>
+                <div style="font-size:11px;font-weight:700;color:#111827;margin-top:2px;">${formatDateBR(project.startDate)} a ${formatDateBR(project.endDate)}</div>
               </td>
-              <td style="width:25%;padding:8px 10px;vertical-align:top;word-break:break-word;">
+              <td style="width:25%;padding:8px 9px;vertical-align:top;${cellWrap}">
                 <div style="font-size:9px;color:#64748b;font-weight:700;text-transform:uppercase;">Destino / KM</div>
-                <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;">${escapeHTML(project.destination || '—')}${kmDiff ? ` • ${kmDiff}` : ''}</div>
+                <div style="font-size:11px;font-weight:700;color:#111827;margin-top:2px;">${escapeHTML(project.destination || '—')}${kmDiff ? ` • ${kmDiff}` : ''}</div>
               </td>
             </tr>
           </table>
 
-          <!-- Financial Settlement Summary (5 fixed columns) -->
+          <!-- Resumo Financeiro (5 colunas fixas = 100%, sem margens negativas) -->
           ${f.includeSettlement ? `
-            <table class="print-break-avoid" style="width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 0;margin:0 -6px 12px -6px;">
+            <table class="print-break-avoid" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 12px 0;break-inside:avoid;page-break-inside:avoid;">
               <tr>
-                <td style="width:20%;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;vertical-align:top;">
-                  <div style="font-size:9px;color:#64748b;">Adiantamento</div>
-                  <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:2px;">${formatBRL(fin.advance)}</div>
+                <td style="width:20%;padding:0 3px 0 0;vertical-align:top;${cellWrap}">
+                  <div style="padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;box-sizing:border-box;">
+                    <div style="font-size:9px;color:#64748b;">Adiantamento</div>
+                    <div style="font-size:12px;font-weight:800;color:#111827;margin-top:2px;">${formatBRL(fin.advance)}</div>
+                  </div>
                 </td>
-                <td style="width:20%;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;vertical-align:top;">
-                  <div style="font-size:9px;color:#64748b;">Total das Notas</div>
-                  <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:2px;">${formatBRL(fin.totalSpent)}</div>
+                <td style="width:20%;padding:0 3px;vertical-align:top;${cellWrap}">
+                  <div style="padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;box-sizing:border-box;">
+                    <div style="font-size:9px;color:#64748b;">Total das Notas</div>
+                    <div style="font-size:12px;font-weight:800;color:#111827;margin-top:2px;">${formatBRL(fin.totalSpent)}</div>
+                  </div>
                 </td>
-                <td style="width:20%;padding:8px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;vertical-align:top;">
-                  <div style="font-size:9px;color:#047857;">Coberto Política</div>
-                  <div style="font-size:12.5px;font-weight:800;color:#047857;margin-top:2px;">${formatBRL(fin.totalCovered)}</div>
+                <td style="width:20%;padding:0 3px;vertical-align:top;${cellWrap}">
+                  <div style="padding:8px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;box-sizing:border-box;">
+                    <div style="font-size:9px;color:#047857;">Coberto Política</div>
+                    <div style="font-size:12px;font-weight:800;color:#047857;margin-top:2px;">${formatBRL(fin.totalCovered)}</div>
+                  </div>
                 </td>
-                <td style="width:20%;padding:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;vertical-align:top;">
-                  <div style="font-size:9px;color:#b45309;">Excedentes</div>
-                  <div style="font-size:12.5px;font-weight:800;color:#b45309;margin-top:2px;">${formatBRL(fin.totalExcess)}</div>
+                <td style="width:20%;padding:0 3px;vertical-align:top;${cellWrap}">
+                  <div style="padding:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;box-sizing:border-box;">
+                    <div style="font-size:9px;color:#b45309;">Excedentes</div>
+                    <div style="font-size:12px;font-weight:800;color:#b45309;margin-top:2px;">${formatBRL(fin.totalExcess)}</div>
+                  </div>
                 </td>
-                <td style="width:20%;padding:8px;background:${isReturn ? '#ecfdf5' : '#fef2f2'};border:1px solid ${isReturn ? '#6ee7b7' : '#fca5a5'};border-radius:8px;vertical-align:top;">
-                  <div style="font-size:9px;color:${isReturn ? '#065f46' : '#991b1b'};">${isReturn ? 'Devolver à Empresa' : 'Receber Reembolso'}</div>
-                  <div style="font-size:12.5px;font-weight:800;color:${isReturn ? '#065f46' : '#991b1b'};margin-top:2px;">${formatBRL(Math.abs(fin.finalBalance))}</div>
+                <td style="width:20%;padding:0 0 0 3px;vertical-align:top;${cellWrap}">
+                  <div style="padding:8px;background:${isReturn ? '#ecfdf5' : '#fef2f2'};border:1px solid ${isReturn ? '#6ee7b7' : '#fca5a5'};border-radius:8px;box-sizing:border-box;">
+                    <div style="font-size:9px;color:${isReturn ? '#065f46' : '#991b1b'};">${isReturn ? 'Devolver à Empresa' : 'Receber Reembolso'}</div>
+                    <div style="font-size:12px;font-weight:800;color:${isReturn ? '#065f46' : '#991b1b'};margin-top:2px;">${formatBRL(Math.abs(fin.finalBalance))}</div>
+                  </div>
                 </td>
               </tr>
             </table>
           ` : ''}
 
-          <!-- Meal Policy Note -->
+          <!-- Nota da Regra de Alimentação -->
           ${f.includeMealRule ? `
-            <div style="font-size:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;color:#78350f;margin-bottom:14px;">
+            <div class="print-break-avoid" style="font-size:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;color:#78350f;margin-bottom:14px;break-inside:avoid;page-break-inside:avoid;${cellWrap}">
               <b>Regra de Alimentação (Não-Cumulativa):</b> Tetos individuais por refeição: Café ${formatBRL(fin.caps['Café da Manhã'])}, Almoço ${formatBRL(fin.caps['Almoço'])} e Janta ${formatBRL(fin.caps['Janta'])}. Sobras de uma refeição não acumulam para outra; valores excedentes constam discriminados para análise do financeiro.
             </div>
           ` : ''}
 
-          <!-- Category Summary Table -->
-          <div class="print-break-avoid" style="margin-bottom:16px;">
+          <!-- 1. Resumo por Categoria -->
+          <div class="print-break-avoid" style="margin-bottom:16px;break-inside:avoid;page-break-inside:avoid;">
             <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#334155;margin-bottom:6px;">1. Resumo por Categoria</div>
             <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:10.5px;">
               <thead>
-                <tr style="background:#f1f5f9;color:#334155;">
-                  <th style="width:28%;border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Categoria</th>
-                  <th style="width:8%;border:1px solid #cbd5e1;padding:6px 4px;text-align:center;">Qtd</th>
-                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Previsto</th>
-                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Realizado</th>
-                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Coberto</th>
-                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Excedente</th>
+                <tr style="background:#f1f5f9;color:#111827;">
+                  <th style="width:28%;border:1px solid #cbd5e1;padding:6px 7px;text-align:left;${cellWrap}">Categoria</th>
+                  <th style="width:8%;border:1px solid #cbd5e1;padding:6px 4px;text-align:center;${cellWrap}">Qtd</th>
+                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 7px;text-align:right;${cellWrap}">Previsto</th>
+                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 7px;text-align:right;${cellWrap}">Realizado</th>
+                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 7px;text-align:right;${cellWrap}">Coberto</th>
+                  <th style="width:16%;border:1px solid #cbd5e1;padding:6px 7px;text-align:right;${cellWrap}">Excedente</th>
                 </tr>
               </thead>
               <tbody>
                 ${CATEGORIES.filter(c => fin.byCategory[c].count > 0 || fin.byCategory[c].planned > 0).map(c => {
                   const r = fin.byCategory[c];
                   return `
-                    <tr>
-                      <td style="border:1px solid #cbd5e1;padding:5px 8px;font-weight:600;word-break:break-word;">${c}</td>
-                      <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;">${r.count}</td>
-                      <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${r.planned > 0 ? formatBRL(r.planned) : '—'}</td>
-                      <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;font-weight:700;">${formatBRL(r.spent)}</td>
-                      <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:#047857;">${formatBRL(r.covered)}</td>
-                      <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;${r.excess > 0 ? 'color:#b45309;font-weight:700;' : 'color:#94a3b8;'}">${r.excess > 0 ? formatBRL(r.excess) : '—'}</td>
+                    <tr class="print-break-avoid" style="break-inside:avoid;page-break-inside:avoid;">
+                      <td style="border:1px solid #cbd5e1;padding:5px 7px;font-weight:600;color:#111827;${cellWrap}">${c}</td>
+                      <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;${cellWrap}">${r.count}</td>
+                      <td style="border:1px solid #cbd5e1;padding:5px 7px;text-align:right;${cellWrap}">${r.planned > 0 ? formatBRL(r.planned) : '—'}</td>
+                      <td style="border:1px solid #cbd5e1;padding:5px 7px;text-align:right;font-weight:700;${cellWrap}">${formatBRL(r.spent)}</td>
+                      <td style="border:1px solid #cbd5e1;padding:5px 7px;text-align:right;color:#047857;${cellWrap}">${formatBRL(r.covered)}</td>
+                      <td style="border:1px solid #cbd5e1;padding:5px 7px;text-align:right;${r.excess > 0 ? 'color:#b45309;font-weight:700;' : 'color:#94a3b8;'}${cellWrap}">${r.excess > 0 ? formatBRL(r.excess) : '—'}</td>
                     </tr>
                   `;
                 }).join('')}
-                <tr style="background:#f1f5f9;font-weight:800;">
-                  <td style="border:1px solid #cbd5e1;padding:6px 8px;">TOTAL GERAL</td>
-                  <td style="border:1px solid #cbd5e1;padding:6px 4px;text-align:center;">${fin.analyzedExpenses.length}</td>
-                  <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${formatBRL(fin.advance)}</td>
-                  <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${formatBRL(fin.totalSpent)}</td>
-                  <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;color:#047857;">${formatBRL(fin.totalCovered)}</td>
-                  <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;color:#b45309;">${formatBRL(fin.totalExcess)}</td>
+                <tr class="print-break-avoid" style="background:#f1f5f9;font-weight:800;color:#111827;break-inside:avoid;page-break-inside:avoid;">
+                  <td style="border:1px solid #cbd5e1;padding:6px 7px;${cellWrap}">TOTAL GERAL</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 4px;text-align:center;${cellWrap}">${fin.analyzedExpenses.length}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 7px;text-align:right;${cellWrap}">${formatBRL(fin.advance)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 7px;text-align:right;${cellWrap}">${formatBRL(fin.totalSpent)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 7px;text-align:right;color:#047857;${cellWrap}">${formatBRL(fin.totalCovered)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 7px;text-align:right;color:#b45309;${cellWrap}">${formatBRL(fin.totalExcess)}</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <!-- Detailed Table (Fixed column widths so long text wraps cleanly inside A4) -->
+          <!-- 2. Detalhamento de Notas e Comprovantes -->
           <div style="margin-bottom:16px;">
             <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#334155;margin-bottom:6px;">2. Detalhamento de Notas e Comprovantes</div>
             <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:10px;">
               <thead>
-                <tr style="background:#f1f5f9;color:#334155;">
-                  <th style="width:${f.includeNotes ? '5%' : '6%'};border:1px solid #cbd5e1;padding:5px 4px;text-align:center;">#</th>
-                  <th style="width:${f.includeNotes ? '11%' : '13%'};border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Data</th>
-                  <th style="width:${f.includeNotes ? '17%' : '22%'};border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Categoria / Refeição</th>
-                  <th style="width:${f.includeNotes ? '22%' : '31%'};border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Estabelecimento</th>
-                  <th style="width:${f.includeNotes ? '11%' : '14%'};border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Valor</th>
-                  <th style="width:${f.includeNotes ? '12%' : '14%'};border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Excedente</th>
-                  ${f.includeNotes ? `<th style="width:22%;border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Observação / Justificativa</th>` : ''}
+                <tr style="background:#f1f5f9;color:#111827;">
+                  <th style="width:${f.includeNotes ? '5%' : '6%'};border:1px solid #cbd5e1;padding:5px 4px;text-align:center;${cellWrap}">#</th>
+                  <th style="width:${f.includeNotes ? '11%' : '13%'};border:1px solid #cbd5e1;padding:5px 5px;text-align:left;${cellWrap}">Data</th>
+                  <th style="width:${f.includeNotes ? '17%' : '22%'};border:1px solid #cbd5e1;padding:5px 5px;text-align:left;${cellWrap}">Categoria / Refeição</th>
+                  <th style="width:${f.includeNotes ? '22%' : '31%'};border:1px solid #cbd5e1;padding:5px 5px;text-align:left;${cellWrap}">Estabelecimento</th>
+                  <th style="width:${f.includeNotes ? '11%' : '14%'};border:1px solid #cbd5e1;padding:5px 5px;text-align:right;${cellWrap}">Valor</th>
+                  <th style="width:${f.includeNotes ? '12%' : '14%'};border:1px solid #cbd5e1;padding:5px 5px;text-align:right;${cellWrap}">Excedente</th>
+                  ${f.includeNotes ? `<th style="width:22%;border:1px solid #cbd5e1;padding:5px 5px;text-align:left;${cellWrap}">Observação / Justificativa</th>` : ''}
                 </tr>
               </thead>
               <tbody>
                 ${items.map((e, i) => `
-                  <tr class="print-break-avoid">
-                    <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;vertical-align:top;">${String(i + 1).padStart(2, '0')}</td>
-                    <td style="border:1px solid #cbd5e1;padding:5px 6px;vertical-align:top;word-break:break-word;">${formatDateBR(e.date)}</td>
-                    <td style="border:1px solid #cbd5e1;padding:5px 6px;vertical-align:top;word-break:break-word;">
+                  <tr class="print-break-avoid" style="break-inside:avoid;page-break-inside:avoid;">
+                    <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;vertical-align:top;${cellWrap}">${String(i + 1).padStart(2, '0')}</td>
+                    <td style="border:1px solid #cbd5e1;padding:5px 5px;vertical-align:top;${cellWrap}">${formatDateBR(e.date)}</td>
+                    <td style="border:1px solid #cbd5e1;padding:5px 5px;vertical-align:top;${cellWrap}">
                       <b>${escapeHTML(e.category)}</b>
                       ${e.mealType ? `<div style="font-size:9px;color:#475569;margin-top:1px;">${escapeHTML(e.mealType === 'Exceção / Personalizado' ? (e.customMealLabel || 'Exceção') : e.mealType)}</div>` : ''}
                     </td>
-                    <td style="border:1px solid #cbd5e1;padding:5px 6px;vertical-align:top;word-break:break-word;overflow-wrap:break-word;">${escapeHTML(e.merchant)}</td>
-                    <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;font-weight:700;vertical-align:top;">${formatBRL(e.amount)}</td>
-                    <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;vertical-align:top;${e.excess > 0 ? 'color:#b45309;font-weight:700;' : 'color:#94a3b8;'}">
+                    <td style="border:1px solid #cbd5e1;padding:5px 5px;vertical-align:top;${cellWrap}">${escapeHTML(e.merchant)}</td>
+                    <td style="border:1px solid #cbd5e1;padding:5px 5px;text-align:right;font-weight:700;vertical-align:top;${cellWrap}">${formatBRL(e.amount)}</td>
+                    <td style="border:1px solid #cbd5e1;padding:5px 5px;text-align:right;vertical-align:top;${e.excess > 0 ? 'color:#b45309;font-weight:700;' : 'color:#94a3b8;'}${cellWrap}">
                       ${e.excess > 0 ? `${formatBRL(e.excess)}<div style="font-size:8.5px;font-weight:400;line-height:1.2;">${escapeHTML(e.excessStatus)}</div>` : '—'}
                     </td>
-                    ${f.includeNotes ? `<td style="border:1px solid #cbd5e1;padding:5px 6px;font-size:9.5px;color:#334155;vertical-align:top;word-break:break-word;overflow-wrap:break-word;">${escapeHTML(e.notes || '—')}</td>` : ''}
+                    ${f.includeNotes ? `<td style="border:1px solid #cbd5e1;padding:5px 5px;font-size:9.5px;color:#334155;vertical-align:top;${cellWrap}">${escapeHTML(e.notes || '—')}</td>` : ''}
                   </tr>
                 `).join('')}
               </tbody>
             </table>
           </div>
 
-          <!-- Signatures -->
+          <!-- Assinaturas -->
           ${f.includeSignatures ? `
-            <table class="print-break-avoid" style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:26px;">
+            <table class="print-break-avoid" style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:26px;break-inside:avoid;page-break-inside:avoid;">
               <tr>
-                <td style="width:46%;text-align:center;padding-top:14px;">
-                  <div style="border-top:1px solid #64748b;padding-top:6px;font-weight:700;font-size:11px;color:#0f172a;">${escapeHTML(project.consultantName)}</div>
+                <td style="width:46%;text-align:center;padding-top:14px;${cellWrap}">
+                  <div style="border-top:1px solid #64748b;padding-top:6px;font-weight:700;font-size:11px;color:#111827;">${escapeHTML(project.consultantName)}</div>
                   <div style="font-size:9.5px;color:#64748b;">Consultor de Implantação — Zion Logtec</div>
                 </td>
                 <td style="width:8%;"></td>
-                <td style="width:46%;text-align:center;padding-top:14px;">
-                  <div style="border-top:1px solid #64748b;padding-top:6px;font-weight:700;font-size:11px;color:#0f172a;">Aprovação Financeiro / Gestão</div>
+                <td style="width:46%;text-align:center;padding-top:14px;${cellWrap}">
+                  <div style="border-top:1px solid #64748b;padding-top:6px;font-weight:700;font-size:11px;color:#111827;">Aprovação Financeiro / Gestão</div>
                   <div style="font-size:9.5px;color:#64748b;">Conferência de Comprovantes & Excedentes</div>
                 </td>
               </tr>
             </table>
           ` : ''}
 
-          <!-- Attached Receipt Images Gallery (Paired 2-col tables so no image is clipped or shifted) -->
+          <!-- 3. Anexos — Fotos em pares (2 colunas por linha, sem corte entre páginas) -->
           ${f.includeImages && imageRows.length > 0 ? `
-            <div class="print-page-break" style="padding-top:8px;">
+            <div class="print-page-break" style="padding-top:8px;break-before:page;page-break-before:always;">
               <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#334155;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin-bottom:10px;">
                 3. Anexos — Fotos de Notas Fiscais e Prints (${imageItems.length})
               </div>
               ${imageRows.map(([left, right]) => `
-                <table class="print-break-avoid" style="width:100%;table-layout:fixed;border-collapse:separate;border-spacing:8px 0;margin:0 -8px 10px -8px;">
-                  <tr>
-                    ${[left, right].map(slot => slot ? `
-                      <td style="width:50%;vertical-align:top;border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
-                        <table style="width:100%;border-collapse:collapse;margin-bottom:3px;">
-                          <tr>
-                            <td style="font-size:9.5px;font-weight:700;color:#0f172a;word-break:break-word;">#${String(slot.num).padStart(2, '0')} • ${escapeHTML(slot.e.merchant)}</td>
-                            <td style="font-size:9.5px;font-weight:800;color:#0f172a;text-align:right;white-space:nowrap;padding-left:6px;">${formatBRL(slot.e.amount)}</td>
-                          </tr>
-                        </table>
-                        <div style="font-size:8.5px;color:#64748b;margin-bottom:6px;">${formatDateBR(slot.e.date)} • ${escapeHTML(slot.e.category)}${slot.e.mealType ? ` (${escapeHTML(slot.e.mealType)})` : ''}</div>
-                        <div style="text-align:center;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:4px;">
-                          <img src="${slot.e.imageData}" alt="Nota #${slot.num}" style="max-width:100%;max-height:240px;width:auto;height:auto;object-fit:contain;margin:0 auto;display:block;" />
-                        </div>
-                      </td>
-                    ` : `<td style="width:50%;"></td>`).join('')}
-                  </tr>
-                </table>
+                <div class="print-break-avoid pdf-receipt-pair" style="width:100%;margin:0 0 10px 0;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box;">
+                  <table style="width:100%;table-layout:fixed;border-collapse:collapse;">
+                    <tr>
+                      ${[left, right].map((slot, colIdx) => {
+                        const cellPad = colIdx === 0 ? 'padding:0 5px 0 0;' : 'padding:0 0 0 5px;';
+                        return slot ? `
+                          <td style="width:50%;vertical-align:top;${cellPad}box-sizing:border-box;">
+                            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box;">
+                              <table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:3px;">
+                                <tr>
+                                  <td style="width:72%;font-size:9.5px;font-weight:700;color:#111827;vertical-align:top;${cellWrap}">#${String(slot.num).padStart(2, '0')} • ${escapeHTML(slot.e.merchant)}</td>
+                                  <td style="width:28%;font-size:9.5px;font-weight:800;color:#111827;text-align:right;vertical-align:top;padding-left:4px;${cellWrap}">${formatBRL(slot.e.amount)}</td>
+                                </tr>
+                              </table>
+                              <div style="font-size:8.5px;color:#64748b;margin-bottom:6px;${cellWrap}">${formatDateBR(slot.e.date)} • ${escapeHTML(slot.e.category)}${slot.e.mealType ? ` (${escapeHTML(slot.e.mealType)})` : ''}</div>
+                              <div style="height:220px;display:flex;align-items:center;justify-content:center;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:4px;overflow:hidden;box-sizing:border-box;">
+                                <img src="${slot.e.imageData}" alt="Nota #${slot.num}" style="max-width:100%;max-height:212px;width:auto;height:auto;object-fit:contain;margin:0 auto;display:block;" />
+                              </div>
+                            </div>
+                          </td>
+                        ` : `<td style="width:50%;${cellPad}"></td>`;
+                      }).join('')}
+                    </tr>
+                  </table>
+                </div>
               `).join('')}
             </div>
           ` : ''}
         </div>
       `;
     }
-
     function renderReportsView(container) {
       const project = getActiveProject();
       if (!project) return renderEmptyProjectState(container);
@@ -2471,7 +2489,36 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       const prevScrollY = window.scrollY || window.pageYOffset || 0;
       const appShell = document.getElementById('app-shell');
 
-      // Full-screen veil hides temporary DOM swap cleanly from the user
+      // Trava o container interno do html2pdf em (0, 0) e 726px — elimina o margin:auto que desloca e corta metade do PDF
+      const pdfResetStyle = document.createElement('style');
+      pdfResetStyle.id = 'zion-pdf-reset-style';
+      pdfResetStyle.textContent = `
+        .html2pdf__overlay {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: auto !important;
+          width: 726px !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #ffffff !important;
+        }
+        .html2pdf__container {
+          position: absolute !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: auto !important;
+          width: 726px !important;
+          max-width: 726px !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          transform: none !important;
+          background: #ffffff !important;
+          color: #111827 !important;
+        }
+      `;
+
+      // Máscara visual enquanto o PDF é montado no topo (0, 0)
       const veil = document.createElement('div');
       veil.className = 'no-print fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white';
       veil.innerHTML = `
@@ -2480,9 +2527,9 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         <div class="text-xs text-slate-300">Ajustando tabelas, margens e fotos das notas fiscais.</div>
       `;
 
-      // Put stage in normal document flow at exact (0, 0) while #app-shell is hidden
+      // Container temporário fixo em (0, 0) com 726px (encaixe A4 retrato com margens de 8mm)
       const stage = document.createElement('div');
-      stage.style.cssText = 'position:relative;top:0;left:0;width:726px;margin:0;padding:0;background:#ffffff;color:#0f172a;box-sizing:border-box;';
+      stage.style.cssText = 'position:relative;top:0;left:0;width:726px;max-width:726px;margin:0;padding:0;background:#ffffff;color:#111827;box-sizing:border-box;overflow:hidden;';
 
       try {
         if (typeof html2pdf === 'undefined') {
@@ -2492,19 +2539,19 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         const fin = calculateProjectFinancials(project, state.expenses);
         stage.innerHTML = buildOfficialReportHTML(project, fin, true);
 
+        document.head.appendChild(pdfResetStyle);
         document.body.appendChild(veil);
         if (appShell) appShell.style.display = 'none';
         document.body.insertBefore(stage, document.body.firstChild);
         window.scrollTo(0, 0);
 
-        // Rasterize inline SVGs (Zion logo) and wait for all receipt images to decode
+        // Rasteriza SVGs (logo Zion) e aguarda o carregamento completo de todas as fotos das notas
         await rasterizeSVGsForPDF(stage);
         const imgs = Array.from(stage.querySelectorAll('img'));
         await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
           img.onload = res;
           img.onerror = res;
         })));
-        // Wait two animation frames so layout settles at exact (0,0)
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
         const safeName = (project.title || 'RA_ZionLogtec')
@@ -2520,15 +2567,50 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            x: 0,
-            y: 0,
             scrollX: 0,
             scrollY: 0,
+            x: 0,
+            y: 0,
             width: 726,
-            windowWidth: 726
+            windowWidth: 726,
+            onclone: (clonedDoc) => {
+              clonedDoc.documentElement.classList.remove('dark');
+              clonedDoc.body.style.margin = '0';
+              clonedDoc.body.style.padding = '0';
+              clonedDoc.body.style.background = '#ffffff';
+              clonedDoc.body.style.color = '#111827';
+              clonedDoc.body.style.width = '726px';
+
+              const overlay = clonedDoc.querySelector('.html2pdf__overlay');
+              if (overlay) {
+                overlay.style.left = '0';
+                overlay.style.right = 'auto';
+                overlay.style.top = '0';
+                overlay.style.width = '726px';
+                overlay.style.margin = '0';
+                overlay.style.padding = '0';
+                overlay.style.background = '#ffffff';
+              }
+              const container = clonedDoc.querySelector('.html2pdf__container');
+              if (container) {
+                container.style.position = 'absolute';
+                container.style.left = '0';
+                container.style.right = 'auto';
+                container.style.top = '0';
+                container.style.margin = '0';
+                container.style.padding = '0';
+                container.style.width = '726px';
+                container.style.maxWidth = '726px';
+                container.style.transform = 'none';
+              }
+            }
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'], before: '.print-page-break', avoid: ['.print-break-avoid', 'tr'] }
+          pagebreak: {
+            mode: ['avoid-all', 'css', 'legacy'],
+            before: '.print-page-break',
+            avoid: ['.print-break-avoid', '.pdf-receipt-pair', 'tr']
+          }
         };
 
         await html2pdf().set(opt).from(stage).save();
@@ -2539,6 +2621,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         downloadPrintableHTMLFallback(project);
       } finally {
         stage.remove();
+        pdfResetStyle.remove();
         if (appShell) appShell.style.display = '';
         window.scrollTo(prevScrollX, prevScrollY);
         veil.remove();
@@ -2549,7 +2632,6 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         }
       }
     };
-
     // Fallback: standalone printable HTML file if html2pdf CDN is blocked
     function downloadPrintableHTMLFallback(project) {
       const fin = calculateProjectFinancials(project, state.expenses);

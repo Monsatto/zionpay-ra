@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZionPay RA — Gestão de Adiantamentos & Prestação de Contas | Zion Logtec</title>
+  <title>ZionPay RPC — Gestão de Adiantamentos & Prestação de Contas | Zion Logtec</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -150,7 +150,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Sincronizando...</span>
           </span>
-          <span class="font-mono text-[10px] opacity-75">v2.5 RA</span>
+          <span class="font-mono text-[10px] opacity-75">v2.5 RPC</span>
         </div>
       </div>
     </aside>
@@ -268,8 +268,8 @@
             <input type="text" id="proj-client" required placeholder="Ex: Transportadora Alpha Ltda" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Código OS / RA (Opcional)</label>
-            <input type="text" id="proj-code" placeholder="Ex: RA-2026-042" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Código OS / RPC (Opcional)</label>
+            <input type="text" id="proj-code" placeholder="Ex: RPC-2026-042" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Consultor Responsável *</label>
@@ -292,7 +292,7 @@
             <input type="number" step="0.01" min="0" id="proj-advance" required placeholder="0.00" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Status do RA</label>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Status do RPC</label>
             <select id="proj-status" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none">
               <option value="Em Andamento">Em Andamento</option>
               <option value="Enviado ao Financeiro">Enviado ao Financeiro</option>
@@ -692,7 +692,7 @@
 
           <div class="space-y-2">
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Cole aqui o código de backup copiado anteriormente (<kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]">Ctrl+V</kbd>):</label>
-            <textarea id="backup-paste-input" rows="4" placeholder='{"version": 2, "app": "ZionPay RA", "projects": [...]}' class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 p-3 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none"></textarea>
+            <textarea id="backup-paste-input" rows="4" placeholder='{"version": 2, "app": "ZionPay RPC", "projects": [...]}' class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 p-3 text-xs font-mono focus:ring-2 focus:ring-[#FFBE00] focus:outline-none"></textarea>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1488,14 +1488,14 @@
             <i data-lucide="plane-takeoff" class="w-8 h-8"></i>
           </div>
           <div class="space-y-2">
-            <h2 class="text-xl font-bold">Bem-vindo ao ZionPay RA</h2>
+            <h2 class="text-xl font-bold">Bem-vindo ao ZionPay RPC</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400">
-              Inicie sua primeira viagem/adiantamento para lançar notas fiscais e prints do iFood com leitura híbrida (IA + OCR), controlar os tetos não-cumulativos de alimentação e gerar o RA oficial em PDF e Excel.
+              Inicie sua primeira viagem/adiantamento para lançar notas fiscais e prints do iFood com leitura híbrida (IA + OCR), controlar os tetos não-cumulativos de alimentação e gerar o RPC oficial em PDF e Excel.
             </p>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button onclick="openProjectModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FFBE00] hover:bg-[#E5A800] text-black font-semibold text-sm shadow-lg shadow-[#FFBE00]/20">
-              <i data-lucide="plus" class="w-4 h-4"></i> Criar Nova Viagem / RA
+              <i data-lucide="plus" class="w-4 h-4"></i> Criar Nova Viagem / RPC
             </button>
             <button onclick="loadSampleTrip()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2128] hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium border border-slate-200 dark:border-slate-700">
               <i data-lucide="sparkles" class="w-4 h-4 text-[#FFBE00]"></i> Carregar Viagem de Exemplo
@@ -1932,7 +1932,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-lg font-bold">Histórico de Viagens / Projetos (RA)</h2>
+              <h2 class="text-lg font-bold">Histórico de Viagens / Projetos (RPC)</h2>
               <p class="text-xs text-slate-500 dark:text-slate-400">Gerencie todos os seus adiantamentos separados por cliente.</p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -1940,7 +1940,7 @@
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#FFBE00]"></i> Exemplo
               </button>
               <button onclick="openProjectModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#FFBE00] hover:bg-[#E5A800] text-black flex items-center gap-1.5 shadow-md shadow-[#FFBE00]/20">
-                <i data-lucide="plus" class="w-4 h-4"></i> Nova Viagem / RA
+                <i data-lucide="plus" class="w-4 h-4"></i> Nova Viagem / RPC
               </button>
             </div>
           </div>
@@ -2161,7 +2161,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
             <tr>
               ${f.includeZionLogo ? `<td style="width:24%;vertical-align:middle;padding:0 10px 10px 0;${cellWrap}">${zionLogoHTML}</td>` : ''}
               <td style="width:${f.includeZionLogo ? '56%' : '80%'};vertical-align:middle;padding:0 8px 10px 0;${cellWrap}">
-                <div style="font-size:15px;font-weight:800;color:#111827;letter-spacing:-0.2px;line-height:1.25;">RELATÓRIO DE PRESTAÇÃO DE CONTAS (RA)</div>
+                <div style="font-size:15px;font-weight:800;color:#111827;letter-spacing:-0.2px;line-height:1.25;">RELATÓRIO DE PRESTAÇÃO DE CONTAS (RPC)</div>
                 <div style="font-size:11px;color:#475569;margin-top:2px;${cellWrap}">${escapeHTML(project.title)}${project.code ? ` • ${escapeHTML(project.code)}` : ''}</div>
               </td>
               <td style="width:20%;vertical-align:middle;text-align:right;padding:0 0 10px 8px;${cellWrap}">
@@ -2384,7 +2384,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
           <div class="bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold">Relatório Oficial de Prestação de Contas (RA)</h2>
+                <h2 class="text-lg font-bold">Relatório Oficial de Prestação de Contas (RPC)</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Personalize os blocos abaixo e exporte em PDF (A4) ou Excel (.xlsx) pronto para o financeiro.</p>
               </div>
               <div class="flex flex-wrap gap-2">
@@ -2554,13 +2554,13 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         })));
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        const safeName = (project.title || 'RA_ZionLogtec')
+        const safeName = (project.title || 'RPC_ZionLogtec')
           .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'RA_ZionLogtec';
+          .replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'RPC_ZionLogtec';
 
         const opt = {
           margin: [8, 8, 8, 8],
-          filename: `RA_${safeName}.pdf`,
+          filename: `RPC_${safeName}.pdf`,
           image: { type: 'jpeg', quality: 0.92 },
           html2canvas: {
             scale: 2,
@@ -2635,11 +2635,11 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
     // Fallback: standalone printable HTML file if html2pdf CDN is blocked
     function downloadPrintableHTMLFallback(project) {
       const fin = calculateProjectFinancials(project, state.expenses);
-      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>RA - ${escapeHTML(project.title)}</title><script src="https://cdn.tailwindcss.com"><\/script><style>@page{size:A4;margin:10mm}body{background:#fff;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-break-avoid{break-inside:avoid}.print-page-break{break-before:page}</style></head><body onload="setTimeout(()=>window.print(),400)">${buildOfficialReportHTML(project, fin)}</body></html>`;
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>RPC - ${escapeHTML(project.title)}</title><script src="https://cdn.tailwindcss.com"><\/script><style>@page{size:A4;margin:10mm}body{background:#fff;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-break-avoid{break-inside:avoid}.print-page-break{break-before:page}</style></head><body onload="setTimeout(()=>window.print(),400)">${buildOfficialReportHTML(project, fin)}</body></html>`;
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `RA_${(project.clientName || 'ZionLogtec').replace(/\s+/g, '_')}_Imprimir.html`;
+      a.download = `RPC_${(project.clientName || 'ZionLogtec').replace(/\s+/g, '_')}_Imprimir.html`;
       a.click();
     }
 
@@ -2665,7 +2665,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       const wb = XLSX.utils.book_new();
 
       const resumoRows = [
-        ['ZION LOGTEC — RELATÓRIO DE ADIANTAMENTO (RA)'],
+        ['ZION LOGTEC — RELATÓRIO DE ADIANTAMENTO (RPC)'],
         ['Projeto', project.title, 'Cliente', project.clientName],
         ['Consultor', project.consultantName, 'Período', `${formatDateBR(project.startDate)} a ${formatDateBR(project.endDate)}`],
         ['Adiantamento Recebido', fin.advance, 'Total Notas', fin.totalSpent],
@@ -2698,8 +2698,8 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(alimRows), 'Alimentacao_Diaria');
 
-      const safeName = (project.title || 'RA_ZionLogtec').replace(/[^a-zA-Z0-9_-]/g, '_');
-      XLSX.writeFile(wb, `RA_${safeName}.xlsx`);
+      const safeName = (project.title || 'RPC_ZionLogtec').replace(/[^a-zA-Z0-9_-]/g, '_');
+      XLSX.writeFile(wb, `RPC_${safeName}.xlsx`);
       showToast('Planilha Excel (.xlsx) exportada com 3 abas!');
     };
 
@@ -2716,7 +2716,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `RA_${(project.clientName || 'Zion').replace(/\s+/g, '_')}.csv`;
+      a.download = `RPC_${(project.clientName || 'Zion').replace(/\s+/g, '_')}.csv`;
       a.click();
       showToast('Arquivo CSV exportado!');
     };
@@ -2811,7 +2811,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
             <h2 class="text-lg font-bold">Configurações do Consultor & Política Padrão</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nome do Consultor (Padrão nos RAs)</label>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nome do Consultor (Padrão nos RPCs)</label>
                 <input type="text" id="set-consultant" value="${escapeHTML(state.settings.consultantName)}" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm" />
               </div>
               <div>
@@ -3062,7 +3062,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         payload: {
           version: 2,
           exportedAt: new Date().toISOString(),
-          app: 'ZionPay RA',
+          app: 'ZionPay RPC',
           theme: state.theme,
           settings: includeImages ? { ...state.settings } : { ...state.settings, customCompanyLogo: null },
           activeProjectId: state.activeProjectId,
@@ -3110,7 +3110,8 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `ZionPay_RA_Backup_Completo_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `Backup_ZionPay_RPC_${new Date().toISOString().slice(0, 10)}.json`;
+```[cite: 1]
       a.click();
       showToast(`Backup completo baixado (${stats.projectCount} viagens e ${stats.expenseCount} notas)!`);
     };

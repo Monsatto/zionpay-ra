@@ -3111,7 +3111,6 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `Backup_ZionPay_RPC_${new Date().toISOString().slice(0, 10)}.json`;
-```[cite: 1]
       a.click();
       showToast(`Backup completo baixado (${stats.projectCount} viagens e ${stats.expenseCount} notas)!`);
     };

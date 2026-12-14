@@ -40,6 +40,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- SheetJS (xlsx) CDN -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- ExcelJS CDN (Geração de Planilha Oficial Zion Logtec com Estilos, Fórmulas e Logo) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <!-- Tesseract.js v5 CDN (Fallback OCR Local) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <!-- html2pdf.js CDN (Geração e Download Direto de PDF A4) -->
@@ -710,6 +712,97 @@
       <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
         <button type="button" onclick="closeModal('backup-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Official Zion Logtec Excel Export Config -->
+  <div id="excel-export-modal" class="no-print hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-500"></i>
+            Recibo de Despesas com Viagem (.xlsx)
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Confira os campos do cabeçalho oficial Zion Logtec antes de gerar a planilha.</p>
+        </div>
+        <button type="button" onclick="closeModal('excel-export-modal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="excel-export-form" onsubmit="generateOfficialZionExcel(event)" class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nome do(s) Funcionário(s) *</label>
+            <input type="text" id="xl-employee" required class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Cliente *</label>
+            <input type="text" id="xl-client" required class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Proposta</label>
+            <input type="text" id="xl-proposal" placeholder="Ex: Implantação WMS / Proposta OS..." class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">A viagem será cobrada do cliente?</label>
+            <select id="xl-billable" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Veículo próprio?</label>
+            <select id="xl-own-vehicle" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Data Inicial</label>
+            <input type="date" id="xl-start-date" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Data Término</label>
+            <input type="date" id="xl-end-date" class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-[#FFBE00] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700/80">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Km Inicial</label>
+            <input type="number" step="1" min="0" id="xl-km-start" placeholder="0" class="w-full rounded-xl bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Km Término</label>
+            <input type="number" step="1" min="0" id="xl-km-end" placeholder="0" class="w-full rounded-xl bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor R$/Km (G19)</label>
+            <input type="number" step="0.01" min="0" id="xl-km-rate" value="1.11" class="w-full rounded-xl bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm font-bold text-red-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Observações (Quadro B25:F28)</label>
+            <button type="button" onclick="refreshExcelConsolidatedNotes()" class="text-[11px] text-[#FFBE00] hover:underline font-semibold">Puxar justificativas das notas</button>
+          </div>
+          <textarea id="xl-notes" rows="4" placeholder="Justificativas de alimentação/excedentes ou observações adicionais..." class="w-full rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs leading-relaxed focus:ring-2 focus:ring-[#FFBE00] focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeModal('excel-export-modal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Cancelar</button>
+          <button type="submit" id="btn-generate-official-excel" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Gerar Excel Oficial (.xlsx)</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2658,49 +2751,706 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       }, 150);
     };
 
+    function buildConsolidatedExcelNotes(project, fin) {
+      const lines = [];
+      fin.analyzedExpenses.forEach(e => {
+        const note = (e.notes || '').trim();
+        const isFoodOrExcess = e.category === 'Alimentação' || e.excess > 0;
+        if (!note && !e.excess) return;
+        if (!isFoodOrExcess && !note) return;
+
+        const datePrefix = e.date ? `${formatDateBR(e.date).slice(0, 5)} - ` : '';
+        const mealInfo = e.category === 'Alimentação'
+          ? ` (${e.mealType === 'Exceção / Personalizado' ? (e.customMealLabel || 'Exceção') : e.mealType})`
+          : '';
+        const excessInfo = e.excess > 0
+          ? ` [Excedente ${formatBRL(e.excess)} - ${e.excessStatus || 'Pendente'}]`
+          : '';
+        const body = note || 'Valor acima do teto da refeição.';
+        lines.push(`• ${datePrefix}${e.merchant}${mealInfo}${excessInfo}: ${body}`);
+      });
+      return lines.join('\n');
+    }
+
+    function getProjectDateBounds(project, expenses) {
+      const dated = expenses.map(e => e.date).filter(Boolean).sort();
+      const start = dated[0] || project.startDate || new Date().toISOString().split('T')[0];
+      const end = dated[dated.length - 1] || project.endDate || start;
+      return { start, end };
+    }
+
+    window.refreshExcelConsolidatedNotes = function() {
+      const project = getActiveProject();
+      if (!project) return;
+      const fin = calculateProjectFinancials(project, state.expenses);
+      const box = document.getElementById('xl-notes');
+      if (box) {
+        box.value = buildConsolidatedExcelNotes(project, fin);
+        showToast('Justificativas das notas consolidadas!', 'info');
+      }
+    };
+
     window.exportExcelXLSX = function() {
       const project = getActiveProject();
       if (!project) return;
       const fin = calculateProjectFinancials(project, state.expenses);
-      const wb = XLSX.utils.book_new();
+      const bounds = getProjectDateBounds(project, state.expenses);
 
-      const resumoRows = [
-        ['ZION LOGTEC — RELATÓRIO DE ADIANTAMENTO (RPC)'],
-        ['Projeto', project.title, 'Cliente', project.clientName],
-        ['Consultor', project.consultantName, 'Período', `${formatDateBR(project.startDate)} a ${formatDateBR(project.endDate)}`],
-        ['Adiantamento Recebido', fin.advance, 'Total Notas', fin.totalSpent],
-        ['Coberto Política', fin.totalCovered, 'Total Excedentes', fin.totalExcess],
-        ['Saldo Final', fin.finalBalance, 'Situação', fin.finalBalance >= 0 ? 'Devolver à Empresa' : 'Receber Reembolso'],
-        [],
-        ['Categoria', 'Qtd Notas', 'Previsto (R$)', 'Realizado (R$)', 'Coberto (R$)', 'Excedente (R$)'],
-        ...CATEGORIES.map(c => {
-          const r = fin.byCategory[c];
-          return [c, r.count, r.planned, r.spent, r.covered, r.excess];
-        })
-      ];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumoRows), 'Resumo_Financeiro');
+      document.getElementById('xl-employee').value = project.consultantName || state.settings.consultantName || '';
+      document.getElementById('xl-client').value = project.clientName || '';
+      document.getElementById('xl-proposal').value = project.proposal || project.title || '';
+      document.getElementById('xl-billable').value = project.billableToClient || 'Não';
+      document.getElementById('xl-own-vehicle').value = project.ownVehicle || 'Não';
+      document.getElementById('xl-start-date').value = bounds.start;
+      document.getElementById('xl-end-date').value = bounds.end;
+      document.getElementById('xl-km-start').value = project.kmStart ?? '';
+      document.getElementById('xl-km-end').value = project.kmEnd ?? '';
+      document.getElementById('xl-km-rate').value = project.kmRate ?? 1.11;
+      document.getElementById('xl-notes').value = typeof project.excelNotes === 'string'
+        ? project.excelNotes
+        : buildConsolidatedExcelNotes(project, fin);
 
-      const lancRows = [
-        ['#', 'Data', 'Categoria', 'Refeição / Classificação', 'Estabelecimento', 'Origem', 'Valor (R$)', 'Coberto (R$)', 'Excedente (R$)', 'Status Excedente', 'Observação / Justificativa'],
-        ...fin.analyzedExpenses.map((e, i) => [
-          i + 1, formatDateBR(e.date), e.category,
-          e.mealType === 'Exceção / Personalizado' ? (e.customMealLabel || 'Exceção') : (e.mealType || ''),
-          e.merchant, e.source || '', e.amount, e.covered, e.excess, e.excessStatus || 'OK', e.notes || ''
-        ])
-      ];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lancRows), 'Lancamentos_Detalhados');
+      document.getElementById('excel-export-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
 
-      const alimRows = [
-        ['Data', 'Café (R$)', 'Almoço (R$)', 'Janta (R$)', 'Exceções (R$)', 'Total Dia (R$)', 'Excedente Dia (R$)'],
-        ...fin.mealMatrix.map(r => [
-          formatDateBR(r.date), r.cafe.spent, r.almoco.spent, r.janta.spent, r.excecoes.spent, r.totalDay, r.excessDay
-        ])
-      ];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(alimRows), 'Alimentacao_Diaria');
+    async function getZionLogoPNGForExcel() {
+      try {
+        if (state.settings.customCompanyLogo) {
+          return await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              canvas.width = 440;
+              canvas.height = 124;
+              const ctx = canvas.getContext('2d');
+              const ratio = Math.min(440 / img.width, 124 / img.height);
+              const w = img.width * ratio;
+              const h = img.height * ratio;
+              ctx.drawImage(img, 0, (124 - h) / 2, w, h);
+              resolve(canvas.toDataURL('image/png'));
+            };
+            img.onerror = () => resolve(null);
+            img.src = state.settings.customCompanyLogo;
+          });
+        }
 
-      const safeName = (project.title || 'RPC_ZionLogtec').replace(/[^a-zA-Z0-9_-]/g, '_');
-      XLSX.writeFile(wb, `RPC_${safeName}.xlsx`);
-      showToast('Planilha Excel (.xlsx) exportada com 3 abas!');
+        const svgMarkup = getZionLogoSVG(false, true);
+        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        return await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 440;
+            canvas.height = 124;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 440, 124);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(null);
+          };
+          img.src = url;
+        });
+      } catch (err) {
+        console.warn('Não foi possível preparar logo para Excel:', err);
+        return null;
+      }
+    }
+
+    function classifyExpenseToZionColumn(exp) {
+      const cat = normalizeText(exp.category);
+      const meal = normalizeText(exp.mealType);
+      const custom = normalizeText(exp.customMealLabel);
+      const merchant = normalizeText(exp.merchant);
+      const notes = normalizeText(exp.notes);
+      const all = `${cat} ${meal} ${custom} ${merchant} ${notes}`;
+
+      // B = Alimentação | C = Água | D = Combustível | E = Pedágio
+      // F = Limpeza Carro | G = Estacionamento | H = Hospedagem | I = Passagens
+      if (cat.includes('alimenta') || /(cafe|almoco|janta|refeic)/.test(all)) return 'B';
+      if (cat.includes('agua') || /\bbebida\b/.test(all)) return 'C';
+      if (cat.includes('gasolina') || /(combust|abastec|etanol|diesel)/.test(all)) return 'D';
+      if (cat.includes('pedagio')) return 'E';
+      if (/(limpeza\s*carro|lavagem|lava\s*rapido|lava-rapido|ducha)/.test(all)) return 'F';
+      if (cat.includes('estacionamento') || /\bparking\b/.test(all)) return 'G';
+      if (/(hospedagem|hotel|pousada|diaria|airbnb)/.test(all)) return 'H';
+      return 'I';
+    }
+
+    function parseISODateToExcelUTC(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return null;
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function formatShortDayMonth(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+        const now = new Date();
+        return `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
+      const [, m, d] = isoStr.split('-');
+      return `${d}-${m}`;
+    }
+
+    function applyExcelBoxBorder(ws, r1, c1, r2, c2, edges = {}) {
+      for (let r = r1; r <= r2; r++) {
+        for (let c = c1; c <= c2; c++) {
+          const cell = ws.getCell(r, c);
+          const b = { ...(cell.border || {}) };
+          if (r === r1 && edges.top) b.top = { style: edges.top };
+          if (r === r2 && edges.bottom) b.bottom = { style: edges.bottom };
+          if (c === c1 && edges.left) b.left = { style: edges.left };
+          if (c === c2 && edges.right) b.right = { style: edges.right };
+          cell.border = b;
+        }
+      }
+    }
+
+    window.generateOfficialZionExcel = async function(e) {
+      if (e) e.preventDefault();
+      const project = getActiveProject();
+      if (!project) return;
+
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Biblioteca ExcelJS não carregada. Verifique sua conexão e recarregue a página.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-generate-official-excel');
+      const origHTML = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> <span>Gerando...</span>`;
+      }
+
+      try {
+        const employeeName = document.getElementById('xl-employee').value.trim();
+        const clientName = document.getElementById('xl-client').value.trim();
+        const proposalText = document.getElementById('xl-proposal').value.trim();
+        const billable = document.getElementById('xl-billable').value || 'Não';
+        const ownVehicle = document.getElementById('xl-own-vehicle').value || 'Não';
+        const startDateStr = document.getElementById('xl-start-date').value;
+        const endDateStr = document.getElementById('xl-end-date').value;
+        const kmStartRaw = document.getElementById('xl-km-start').value;
+        const kmEndRaw = document.getElementById('xl-km-end').value;
+        const kmRate = Number(document.getElementById('xl-km-rate').value || 1.11);
+        const obsRaw = document.getElementById('xl-notes').value;
+
+        const kmStart = kmStartRaw !== '' ? Number(kmStartRaw) : 0;
+        const kmEnd = kmEndRaw !== '' ? Number(kmEndRaw) : 0;
+        const totalKm = kmEnd - kmStart;
+
+        // Salva os metadados editados no projeto
+        project.consultantName = employeeName || project.consultantName;
+        project.clientName = clientName || project.clientName;
+        project.proposal = proposalText;
+        project.billableToClient = billable;
+        project.ownVehicle = ownVehicle;
+        project.startDate = startDateStr || project.startDate;
+        project.endDate = endDateStr || project.endDate;
+        project.kmStart = kmStartRaw !== '' ? kmStart : null;
+        project.kmEnd = kmEndRaw !== '' ? kmEnd : null;
+        project.kmRate = kmRate;
+        project.excelNotes = obsRaw;
+        await persistProject(project);
+
+        const fin = calculateProjectFinancials(project, state.expenses);
+        const items = [...fin.analyzedExpenses];
+        if (!state.reportFlags.chronological) {
+          items.sort((a, b) => (a.category || '').localeCompare(b.category || '') || (a.date || '').localeCompare(b.date || ''));
+        }
+
+        // Agrupa os valores reembolsáveis/calculados nas 8 colunas (B a I)
+        const colBuckets = { B: [], C: [], D: [], E: [], F: [], G: [], H: [], I: [] };
+        items.forEach(exp => {
+          const val = (exp.excess > 0 && exp.excessStatus === 'Absorvido pela Empresa')
+            ? Number(exp.amount || 0)
+            : Number(exp.covered || 0);
+          if (val <= 0) return;
+          const col = classifyExpenseToZionColumn(exp);
+          colBuckets[col].push(Number(val.toFixed(2)));
+        });
+
+        const colLetters = ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+        const colTotals = {};
+        let maxCount = 0;
+        colLetters.forEach(col => {
+          maxCount = Math.max(maxCount, colBuckets[col].length);
+          colTotals[col] = Number(colBuckets[col].reduce((acc, v) => acc + v, 0).toFixed(2));
+        });
+
+        const lastItemRow = 32 + Math.max(19, maxCount);
+        const totalRow = lastItemRow + 1;
+
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'ZionPay RPC — Zion Logtec';
+        workbook.created = new Date();
+
+        const ws = workbook.addWorksheet('Plan2', {
+          pageSetup: {
+            orientation: 'portrait',
+            paperSize: 9,
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0
+          }
+        });
+
+        ws.columns = [
+          { key: 'A', width: 13 },
+          { key: 'B', width: 15.11 },
+          { key: 'C', width: 14.89 },
+          { key: 'D', width: 14 },
+          { key: 'E', width: 11.33 },
+          { key: 'F', width: 17.33 },
+          { key: 'G', width: 17.66 },
+          { key: 'H', width: 15.66 },
+          { key: 'I', width: 22 }
+        ];
+
+        const ACCT_FMT = '_-R$ * #,##0.00_-;-R$ * #,##0.00_-;_-R$ * "-"??_-;_-@_-';
+        const GRAY_FILL = { type: 'pattern', pattern: 'gray125' };
+        const YELLOW_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+        const HEADER_GRAY_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+
+        // ==================== CABEÇALHO (B2:I6) ====================
+        ws.mergeCells('B2:I6');
+        const titleCell = ws.getCell('B2');
+        titleCell.value = '                   RECIBO DE DESPESAS COM VIAGEM';
+        titleCell.font = { name: 'Verdana', size: 20, bold: true };
+        titleCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        applyExcelBoxBorder(ws, 2, 2, 6, 9, {
+          top: 'medium',
+          left: 'medium',
+          bottom: 'thin',
+          right: 'thin'
+        });
+
+        const logoBase64 = await getZionLogoPNGForExcel();
+        if (logoBase64) {
+          const imageId = workbook.addImage({
+            base64: logoBase64,
+            extension: 'png'
+          });
+          ws.addImage(imageId, {
+            tl: { col: 1.15, row: 1.2 },
+            ext: { width: 220, height: 62 }
+          });
+        }
+
+        // ==================== BLOCO DE IDENTIFICAÇÃO (B7:I14) ====================
+        // Linha 7
+        ws.mergeCells('B7:D7');
+        ws.getCell('B7').value = 'Nome do(s) Funcionário(s): ';
+        ws.getCell('B7').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('B7').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 7, 2, 7, 4, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.mergeCells('E7:I7');
+        ws.getCell('E7').value = employeeName;
+        ws.getCell('E7').font = { name: 'Verdana', size: 11, bold: false };
+        ws.getCell('E7').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 7, 5, 7, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 8
+        ws.mergeCells('B8:I8');
+        ws.getCell('B8').value = '';
+        ws.getCell('B8').font = { name: 'Verdana', size: 11 };
+        applyExcelBoxBorder(ws, 8, 2, 8, 9, { top: 'thin', bottom: 'thin', left: 'medium', right: 'medium' });
+
+        // Linha 9 (altura 44.4)
+        ws.getRow(9).height = 44.4;
+        ws.getCell('B9').value = 'Cliente: ';
+        ws.getCell('B9').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('B9').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 9, 2, 9, 2, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.mergeCells('C9:D9');
+        ws.getCell('C9').value = clientName;
+        ws.getCell('C9').font = { name: 'Verdana', size: 11 };
+        ws.getCell('C9').alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        applyExcelBoxBorder(ws, 9, 3, 9, 4, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('E9').value = 'Proposta';
+        ws.getCell('E9').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('E9').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 9, 5, 9, 5, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.mergeCells('F9:I9');
+        ws.getCell('F9').value = proposalText;
+        ws.getCell('F9').font = { name: 'Verdana', size: 11 };
+        ws.getCell('F9').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        applyExcelBoxBorder(ws, 9, 6, 9, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 10
+        ws.mergeCells('B10:D10');
+        ws.getCell('B10').value = 'A viagem será cobrada do cliente?';
+        ws.getCell('B10').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('B10').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 10, 2, 10, 4, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.mergeCells('E10:I10');
+        ws.getCell('E10').value = billable === 'Sim' ? 'Sim ( x )  Não (      )' : 'Sim (      )  Não ( x )';
+        ws.getCell('E10').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('E10').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 10, 5, 10, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 11
+        ws.mergeCells('B11:D11');
+        ws.getCell('B11').value = 'Veículo próprio?';
+        ws.getCell('B11').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('B11').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 11, 2, 11, 4, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.mergeCells('E11:I11');
+        ws.getCell('E11').value = ownVehicle === 'Sim' ? 'Sim ( x )  Não (      )' : 'Sim (      )  Não ( x )';
+        ws.getCell('E11').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('E11').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 11, 5, 11, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 12
+        ws.mergeCells('B12:I12');
+        ws.getCell('B12').value = '';
+        ws.getCell('B12').font = { name: 'Verdana', size: 11 };
+        applyExcelBoxBorder(ws, 12, 2, 12, 9, { top: 'thin', bottom: 'thin', left: 'medium', right: 'medium' });
+
+        // Linha 13
+        const startDateObj = parseISODateToExcelUTC(startDateStr);
+        const endDateObj = parseISODateToExcelUTC(endDateStr);
+
+        ws.getCell('B13').value = 'Data Inicial:';
+        ws.getCell('B13').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('B13').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 2, 13, 2, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.getCell('C13').value = startDateObj || '';
+        ws.getCell('C13').font = { name: 'Verdana', size: 11 };
+        ws.getCell('C13').numFmt = 'dd/mm/yyyy';
+        ws.getCell('C13').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 3, 13, 3, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('D13').value = 'Km Inicial:';
+        ws.getCell('D13').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('D13').alignment = { horizontal: 'right', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 4, 13, 4, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('E13').value = kmStart;
+        ws.getCell('E13').font = { name: 'Verdana', size: 11 };
+        ws.getCell('E13').numFmt = '#,##0';
+        ws.getCell('E13').alignment = { horizontal: 'right', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 5, 13, 5, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('F13').value = 'Data Término:';
+        ws.getCell('F13').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('F13').alignment = { horizontal: 'right', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 6, 13, 6, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('G13').value = endDateObj || '';
+        ws.getCell('G13').font = { name: 'Verdana', size: 11 };
+        ws.getCell('G13').numFmt = 'dd/mm/yyyy';
+        ws.getCell('G13').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 7, 13, 7, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('H13').value = 'Km Término:';
+        ws.getCell('H13').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('H13').alignment = { horizontal: 'right', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 8, 13, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('I13').value = kmEnd;
+        ws.getCell('I13').font = { name: 'Verdana', size: 11 };
+        ws.getCell('I13').numFmt = '#,##0';
+        ws.getCell('I13').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 13, 9, 13, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 14
+        ws.mergeCells('B14:G14');
+        ws.getCell('B14').value = '';
+        ws.getCell('B14').font = { name: 'Verdana', size: 11 };
+        applyExcelBoxBorder(ws, 14, 2, 14, 7, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.getCell('H14').value = 'Total Km';
+        ws.getCell('H14').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('H14').alignment = { horizontal: 'right', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 14, 8, 14, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('I14').value = { formula: 'I13-E13', result: totalKm };
+        ws.getCell('I14').font = { name: 'Verdana', size: 11 };
+        ws.getCell('I14').numFmt = '#,##0';
+        ws.getCell('I14').alignment = { horizontal: 'right', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 14, 9, 14, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // ==================== QUADRO RESUMO FINANCEIRO (B15:I30) ====================
+        // Linha 15
+        ws.mergeCells('B15:F15');
+        ws.getCell('B15').fill = GRAY_FILL;
+        applyExcelBoxBorder(ws, 15, 2, 15, 6, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.mergeCells('G15:H15');
+        ws.getCell('G15').value = 'Recebimento';
+        ws.getCell('G15').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('G15').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 15, 7, 15, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('I15').value = 'Despesas';
+        ws.getCell('I15').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('I15').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 15, 9, 15, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 16
+        const advanceVal = Number(fin.advance || 0);
+        ws.getCell('B16').value = '';
+        ws.getCell('B16').font = { name: 'Verdana', size: 11 };
+        applyExcelBoxBorder(ws, 16, 2, 16, 2, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        ws.mergeCells('C16:F16');
+        ws.getCell('C16').value = 'Valor Recebido';
+        ws.getCell('C16').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('C16').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 16, 3, 16, 6, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.mergeCells('G16:H16');
+        ws.getCell('G16').value = advanceVal;
+        ws.getCell('G16').font = { name: 'Verdana', size: 11 };
+        ws.getCell('G16').numFmt = ACCT_FMT;
+        ws.getCell('G16').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 16, 7, 16, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('I16').value = '';
+        ws.getCell('I16').fill = GRAY_FILL;
+        applyExcelBoxBorder(ws, 16, 9, 16, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linhas 17 a 24 (Categorias fixas)
+        const useKmFormulaForFuel = ownVehicle === 'Sim' && colBuckets.D.length === 0;
+        const fuelExpectedValue = useKmFormulaForFuel
+          ? Number((totalKm * kmRate).toFixed(2))
+          : colTotals.D;
+
+        const summaryCategories = [
+          { row: 17, label: 'Alimentação', formula: `B${totalRow}`, result: colTotals.B },
+          { row: 18, label: 'Água', formula: `C${totalRow}`, result: colTotals.C },
+          {
+            row: 19,
+            label: 'Combustível',
+            formula: useKmFormulaForFuel ? 'I14*G19' : `D${totalRow}`,
+            result: fuelExpectedValue
+          },
+          { row: 20, label: 'Pedágio', formula: `E${totalRow}`, result: colTotals.E },
+          { row: 21, label: 'Limpeza Carro', formula: `F${totalRow}`, result: colTotals.F },
+          { row: 22, label: 'Estacionamento', formula: `G${totalRow}`, result: colTotals.G },
+          { row: 23, label: 'Hospedagem', formula: `H${totalRow}`, result: colTotals.H },
+          { row: 24, label: 'Passagens', formula: `I${totalRow}`, result: colTotals.I }
+        ];
+
+        summaryCategories.forEach(item => {
+          const r = item.row;
+          ws.getCell(r, 2).value = '';
+          ws.getCell(r, 2).font = { name: 'Verdana', size: 11 };
+          applyExcelBoxBorder(ws, r, 2, r, 2, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+          ws.mergeCells(`C${r}:F${r}`);
+          const catCell = ws.getCell(`C${r}`);
+          catCell.value = item.label;
+          catCell.font = { name: 'Verdana', size: 11, bold: true };
+          catCell.alignment = { horizontal: 'left', vertical: 'middle' };
+          applyExcelBoxBorder(ws, r, 3, r, 6, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+          const valCell = ws.getCell(`I${r}`);
+          valCell.value = { formula: item.formula, result: item.result };
+          valCell.font = { name: 'Verdana', size: 11 };
+          valCell.numFmt = ACCT_FMT;
+          valCell.alignment = { horizontal: 'right', vertical: 'middle' };
+          applyExcelBoxBorder(ws, r, 9, r, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+        });
+
+        // Coluna G:H nas linhas 17-24
+        ws.mergeCells('G17:H18');
+        ws.getCell('G17').fill = GRAY_FILL;
+        applyExcelBoxBorder(ws, 17, 7, 18, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.mergeCells('G19:H19');
+        const rateCell = ws.getCell('G19');
+        rateCell.value = kmRate;
+        rateCell.fill = YELLOW_FILL;
+        rateCell.font = { name: 'Calibri', size: 11, color: { argb: 'FFFF0000' } };
+        rateCell.numFmt = '#,##0.00';
+        rateCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 19, 7, 19, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.mergeCells('G20:H24');
+        ws.getCell('G20').fill = GRAY_FILL;
+        applyExcelBoxBorder(ws, 20, 7, 24, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        // Bloco de Totais e Observações (B25:I28)
+        const obsTrimmed = (obsRaw || '').trim();
+        ws.mergeCells('B25:F28');
+        const obsCell = ws.getCell('B25');
+        if (obsTrimmed) {
+          obsCell.value = `Observações:\n${obsTrimmed}`;
+          obsCell.font = { name: 'Verdana', size: 11 };
+        } else {
+          obsCell.value = 'Observações:';
+          obsCell.font = { name: 'Verdana', size: 20 };
+        }
+        obsCell.alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
+        applyExcelBoxBorder(ws, 25, 2, 28, 6, { top: 'thin', bottom: 'thin', left: 'medium', right: 'thin' });
+
+        // Linha 25 (altura 28.95)
+        ws.getRow(25).height = 28.95;
+        ws.mergeCells('G25:H25');
+        ws.getCell('G25').value = 'Total Recebido';
+        ws.getCell('G25').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('G25').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 25, 7, 25, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('I25').value = 'Total de Despesas';
+        ws.getCell('I25').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('I25').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 25, 9, 25, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 26 (altura 24)
+        const sumAllExpenses = Number(summaryCategories.reduce((acc, s) => acc + s.result, 0).toFixed(2));
+        ws.getRow(26).height = 24;
+        ws.mergeCells('G26:H26');
+        ws.getCell('G26').value = { formula: 'G16', result: advanceVal };
+        ws.getCell('G26').font = { name: 'Verdana', size: 11 };
+        ws.getCell('G26').numFmt = ACCT_FMT;
+        ws.getCell('G26').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 26, 7, 26, 8, { top: 'thin', bottom: 'thin', left: 'thin', right: 'thin' });
+
+        ws.getCell('I26').value = { formula: 'SUM(I17:I24)', result: sumAllExpenses };
+        ws.getCell('I26').font = { name: 'Verdana', size: 11 };
+        ws.getCell('I26').numFmt = ACCT_FMT;
+        ws.getCell('I26').alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 26, 9, 26, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 27
+        ws.mergeCells('G27:I27');
+        ws.getCell('G27').value = 'Saldo a Receber / Devolver';
+        ws.getCell('G27').font = { name: 'Verdana', size: 11, bold: true };
+        ws.getCell('G27').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 27, 7, 27, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Linha 28
+        ws.mergeCells('G28:I28');
+        ws.getCell('G28').value = { formula: 'G26-I26', result: Number((advanceVal - sumAllExpenses).toFixed(2)) };
+        ws.getCell('G28').font = { name: 'Verdana', size: 11 };
+        ws.getCell('G28').numFmt = ACCT_FMT;
+        ws.getCell('G28').alignment = { horizontal: 'center', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 28, 7, 28, 9, { top: 'thin', bottom: 'thin', left: 'thin', right: 'medium' });
+
+        // Assinatura (B29:I30)
+        ws.mergeCells('B29:I30');
+        const sigCell = ws.getCell('B29');
+        sigCell.value = 'Assinatura do Colaborador:';
+        sigCell.font = { name: 'Verdana', size: 11 };
+        sigCell.alignment = { horizontal: 'left', vertical: 'middle' };
+        applyExcelBoxBorder(ws, 29, 2, 30, 9, { top: 'thin', bottom: 'medium', left: 'medium', right: 'medium' });
+
+        // Linha 31 em branco (espaçamento)
+
+        // ==================== TABELA DETALHADA POR CATEGORIA (B32:I{totalRow}) ====================
+        const detailHeaders = [
+          'Alimentação',
+          'Água',
+          'Combustível',
+          'Pedágio',
+          'Limpeza Carro',
+          'Estacionamento',
+          'Hospedagem',
+          'Passagens'
+        ];
+
+        detailHeaders.forEach((hText, idx) => {
+          const colNum = idx + 2;
+          const cell = ws.getCell(32, colNum);
+          cell.value = hText;
+          cell.font = { name: 'Calibri', size: 13, bold: true };
+          cell.fill = HEADER_GRAY_FILL;
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.border = {
+            top: { style: 'medium' },
+            bottom: { style: 'thin' },
+            left: { style: colNum === 2 ? 'medium' : 'thin' },
+            right: { style: colNum === 9 ? 'medium' : 'thin' }
+          };
+        });
+
+        // Linhas de lançamento (33 até lastItemRow)
+        for (let r = 33; r <= lastItemRow; r++) {
+          const itemIdx = r - 33;
+          colLetters.forEach((colLet, idx) => {
+            const colNum = idx + 2;
+            const cell = ws.getCell(r, colNum);
+            const val = colBuckets[colLet][itemIdx];
+            cell.value = typeof val === 'number' ? val : null;
+            cell.font = { name: 'Calibri', size: 11 };
+            cell.numFmt = '"R$" #,##0.00';
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            cell.border = {
+              top: { style: 'thin' },
+              bottom: { style: 'thin' },
+              left: { style: colNum === 2 ? 'medium' : 'thin' },
+              right: { style: colNum === 9 ? 'medium' : 'thin' }
+            };
+          });
+        }
+
+        // Linha de Totais (totalRow, padrão linha 52, altura 18)
+        ws.getRow(totalRow).height = 18;
+        colLetters.forEach((colLet, idx) => {
+          const colNum = idx + 2;
+          const cell = ws.getCell(totalRow, colNum);
+          cell.value = {
+            formula: `SUM(${colLet}33:${colLet}${lastItemRow})`,
+            result: colTotals[colLet]
+          };
+          cell.font = { name: 'Calibri', size: 13, bold: true };
+          cell.fill = YELLOW_FILL;
+          cell.numFmt = '"R$" #,##0.00';
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.border = {
+            top: { style: 'thin' },
+            bottom: { style: 'medium' },
+            left: { style: colNum === 2 ? 'medium' : 'thin' },
+            right: { style: colNum === 9 ? 'medium' : 'thin' }
+          };
+        });
+
+        // ==================== DOWNLOAD DO ARQUIVO ====================
+        const safeClient = (clientName || 'Cliente')
+          .replace(/[\\/:*?"<>|]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim() || 'Cliente';
+        const dIni = formatShortDayMonth(startDateStr);
+        const dFim = formatShortDayMonth(endDateStr);
+        const fileName = `Fechamento de despesas ${safeClient} ${dIni}_a_${dFim}.xlsx`;
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+
+        closeModal('excel-export-modal');
+        showToast(`Excel oficial "${fileName}" gerado com sucesso!`);
+      } catch (err) {
+        console.error('Erro ao gerar Excel oficial Zion Logtec:', err);
+        showToast('Erro ao gerar a planilha Excel (.xlsx). Verifique o console para detalhes.', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHTML;
+          lucide.createIcons();
+        }
+      }
     };
 
     window.exportCSV = function() {

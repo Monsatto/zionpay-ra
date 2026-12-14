@@ -787,6 +787,24 @@
           </div>
         </div>
 
+        <!-- Tratamento de Notas de Alimentação Excedentes (Somente Excel) -->
+        <div id="xl-food-excess-box" class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1E2128] border border-slate-200 dark:border-slate-700/80 space-y-2.5">
+          <label class="flex items-start gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="xl-include-food-excess" checked onchange="toggleAllExcelFoodExcess(this.checked)" class="accent-[#FFBE00] mt-0.5 w-4 h-4 rounded shrink-0" />
+            <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+              Incluir valor total real das notas de alimentação excedentes (Padrão Financeiro)
+            </span>
+          </label>
+
+          <div id="xl-food-excess-list-wrap" class="hidden space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700/80">
+            <div id="xl-food-excess-list" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
+            <div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200 dark:border-slate-700/70">
+              <span class="text-slate-500 dark:text-slate-400 font-medium">Total Alimentação no Excel:</span>
+              <span id="xl-food-total-preview" class="font-bold text-emerald-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Observações (Quadro B25:F28)</label>
@@ -2790,6 +2808,173 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
       }
     };
 
+   let excelFoodExcessSelection = {};
+
+    function getExcelExpenseAmountForSheet(exp) {
+      const realAmount = Number(exp.amount || 0);
+      if (exp.category === 'Alimentação' && Number(exp.excess || 0) > 0) {
+        const mainToggle = document.getElementById('xl-include-food-excess');
+        const defaultUseReal = mainToggle ? (mainToggle.checked || mainToggle.indeterminate) : true;
+        const useReal = Object.prototype.hasOwnProperty.call(excelFoodExcessSelection, exp.id)
+          ? Boolean(excelFoodExcessSelection[exp.id])
+          : defaultUseReal;
+        return useReal ? realAmount : Number(exp.covered || 0);
+      }
+      return realAmount;
+    }
+
+    function updateExcelFoodPreviewSummary() {
+      const project = getActiveProject();
+      if (!project) return;
+      const fin = calculateProjectFinancials(project, state.expenses);
+      const totalEl = document.getElementById('xl-food-total-preview');
+      if (!totalEl) return;
+
+      const foodTotal = fin.analyzedExpenses.reduce((sum, exp) => {
+        if (classifyExpenseToZionColumn(exp) !== 'B') return sum;
+        const val = getExcelExpenseAmountForSheet(exp);
+        return sum + (val > 0 ? val : 0);
+      }, 0);
+
+      totalEl.textContent = formatBRL(foodTotal);
+    }
+
+    function syncExcelFoodMainCheckboxState() {
+      const mainCb = document.getElementById('xl-include-food-excess');
+      if (!mainCb) return;
+      const keys = Object.keys(excelFoodExcessSelection);
+      if (keys.length === 0) {
+        mainCb.indeterminate = false;
+        return;
+      }
+      const checkedCount = keys.filter(id => excelFoodExcessSelection[id]).length;
+      if (checkedCount === keys.length) {
+        mainCb.checked = true;
+        mainCb.indeterminate = false;
+      } else if (checkedCount === 0) {
+        mainCb.checked = false;
+        mainCb.indeterminate = false;
+      } else {
+        mainCb.checked = false;
+        mainCb.indeterminate = true;
+      }
+    }
+
+    function renderExcelFoodExcessList(fin) {
+      const listWrap = document.getElementById('xl-food-excess-list-wrap');
+      const listEl = document.getElementById('xl-food-excess-list');
+      const mainCb = document.getElementById('xl-include-food-excess');
+      if (!listWrap || !listEl || !mainCb) return;
+
+      const excessFood = fin.analyzedExpenses.filter(
+        e => e.category === 'Alimentação' && Number(e.excess || 0) > 0
+      );
+
+      // Sempre inicia marcado (Padrão Financeiro) ao abrir o modal
+      mainCb.checked = true;
+      mainCb.indeterminate = false;
+      excelFoodExcessSelection = {};
+
+      if (excessFood.length === 0) {
+        listWrap.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      excessFood.forEach(e => {
+        excelFoodExcessSelection[e.id] = true;
+      });
+
+      listEl.innerHTML = excessFood.map(e => {
+        const mealLabel = e.mealType === 'Exceção / Personalizado'
+          ? (e.customMealLabel || 'Exceção')
+          : (e.mealType || 'Alimentação');
+        const safeId = escapeHTML(e.id);
+
+        return `
+          <label class="flex items-start justify-between gap-2.5 p-2.5 rounded-lg bg-white dark:bg-[#14161A] border border-slate-200 dark:border-slate-700/80 cursor-pointer hover:border-[#FFBE00]/60 transition-colors">
+            <div class="flex items-start gap-2 min-w-0">
+              <input type="checkbox" checked data-exp-id="${safeId}" onchange="toggleSingleExcelFoodExcess('${safeId}', this.checked)" class="xl-food-excess-item accent-[#FFBE00] mt-0.5 rounded shrink-0" />
+              <div class="min-w-0 text-[11px] leading-snug">
+                <div class="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  <span>${formatDateBR(e.date)}</span>
+                  <span class="mx-1 text-slate-400">•</span>
+                  <span class="text-[#FFBE00]">${escapeHTML(mealLabel)}</span>
+                  <span class="mx-1 text-slate-400">•</span>
+                  <span>${escapeHTML(e.merchant || 'Sem estabelecimento')}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Nota: <b class="text-slate-700 dark:text-slate-200">${formatBRL(e.amount)}</b>
+                  <span class="mx-1">|</span>
+                  Teto: <b class="text-slate-700 dark:text-slate-200">${formatBRL(e.covered)}</b>
+                  <span class="text-amber-500 font-semibold ml-1">(+${formatBRL(e.excess)} excedente)</span>
+                </div>
+              </div>
+            </div>
+            <div id="xl-food-val-${safeId}" class="text-right shrink-0">
+              <div class="text-[11px] font-bold text-emerald-500">${formatBRL(e.amount)}</div>
+              <div class="text-[9px] uppercase tracking-wide text-emerald-500/80 font-semibold">Valor real</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      listWrap.classList.remove('hidden');
+      updateExcelFoodPreviewSummary();
+    }
+
+    function updateExcelFoodRowBadge(exp, useReal) {
+      const badgeEl = document.getElementById(`xl-food-val-${exp.id}`);
+      if (!badgeEl) return;
+      if (useReal) {
+        badgeEl.innerHTML = `
+          <div class="text-[11px] font-bold text-emerald-500">${formatBRL(exp.amount)}</div>
+          <div class="text-[9px] uppercase tracking-wide text-emerald-500/80 font-semibold">Valor real</div>
+        `;
+      } else {
+        badgeEl.innerHTML = `
+          <div class="text-[11px] font-bold text-amber-500">${formatBRL(exp.covered)}</div>
+          <div class="text-[9px] uppercase tracking-wide text-amber-500/80 font-semibold">No teto</div>
+        `;
+      }
+    }
+
+    window.toggleAllExcelFoodExcess = function(checked) {
+      const project = getActiveProject();
+      if (!project) return;
+      const fin = calculateProjectFinancials(project, state.expenses);
+
+      const mainCb = document.getElementById('xl-include-food-excess');
+      if (mainCb) mainCb.indeterminate = false;
+
+      document.querySelectorAll('.xl-food-excess-item').forEach(cb => {
+        cb.checked = checked;
+        const id = cb.dataset.expId;
+        if (id) excelFoodExcessSelection[id] = checked;
+      });
+
+      fin.analyzedExpenses.forEach(exp => {
+        if (Object.prototype.hasOwnProperty.call(excelFoodExcessSelection, exp.id)) {
+          updateExcelFoodRowBadge(exp, checked);
+        }
+      });
+
+      updateExcelFoodPreviewSummary();
+    };
+
+    window.toggleSingleExcelFoodExcess = function(expId, checked) {
+      const project = getActiveProject();
+      if (!project) return;
+      const fin = calculateProjectFinancials(project, state.expenses);
+
+      excelFoodExcessSelection[expId] = checked;
+      const target = fin.analyzedExpenses.find(e => e.id === expId);
+      if (target) updateExcelFoodRowBadge(target, checked);
+
+      syncExcelFoodMainCheckboxState();
+      updateExcelFoodPreviewSummary();
+    };
+
     window.exportExcelXLSX = function() {
       const project = getActiveProject();
       if (!project) return;
@@ -2810,6 +2995,7 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
         ? project.excelNotes
         : buildConsolidatedExcelNotes(project, fin);
 
+      renderExcelFoodExcessList(fin);
       document.getElementById('excel-export-modal').classList.remove('hidden');
       lucide.createIcons();
     };
@@ -2964,12 +3150,10 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
           items.sort((a, b) => (a.category || '').localeCompare(b.category || '') || (a.date || '').localeCompare(b.date || ''));
         }
 
-        // Agrupa os valores reembolsáveis/calculados nas 8 colunas (B a I)
+        // Agrupa os valores nas 8 colunas (B a I), respeitando a seleção de excedentes de Alimentação do modal
         const colBuckets = { B: [], C: [], D: [], E: [], F: [], G: [], H: [], I: [] };
         items.forEach(exp => {
-          const val = (exp.excess > 0 && exp.excessStatus === 'Absorvido pela Empresa')
-            ? Number(exp.amount || 0)
-            : Number(exp.covered || 0);
+          const val = getExcelExpenseAmountForSheet(exp);
           if (val <= 0) return;
           const col = classifyExpenseToZionColumn(exp);
           colBuckets[col].push(Number(val.toFixed(2)));

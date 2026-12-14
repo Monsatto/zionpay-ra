@@ -3030,16 +3030,15 @@ TOTAL SOLICITADO: ${formatBRL(grandTotal)}`;
           right: 'thin'
         });
 
-        const logoBase64 = await getZionLogoPNGForExcel();
-        if (logoBase64) {
-          const imageId = workbook.addImage({
-            base64: logoBase64,
-            extension: 'png'
-          });
-          ws.addImage(imageId, {
-            tl: { col: 1.15, row: 1.2 },
-            ext: { width: 220, height: 62 }
-          });
+        try {
+          const resp = await fetch('./logo_zion_excel.png');
+          if (resp.ok) {
+            const logoBuffer = await resp.arrayBuffer();
+            const logoId = workbook.addImage({ buffer: logoBuffer, extension: 'png' });
+            ws.addImage(logoId, { tl: { col: 1.15, row: 1.15 }, ext: { width: 220, height: 62 } });
+          }
+        } catch (logoErr) {
+          console.warn('Não foi possível carregar logo_zion_excel.png (offline ou file://):', logoErr);
         }
 
         // ==================== BLOCO DE IDENTIFICAÇÃO (B7:I14) ====================
